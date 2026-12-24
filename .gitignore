@@ -1,0 +1,20 @@
+# CAMELS-DE Dataset
+camels_de/
+**/camels_de/
+
+# Other large datasets
+data/
+datasets/
+
+# Python environments
+.venv/
+venv/
+__pycache__/
+
+# Model checkpoints
+*.pt
+*.pth
+*.ckpt
+
+# Secrets
+.env
