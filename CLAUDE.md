@@ -27,6 +27,5 @@ Read `docs/work_plan.md` and `docs/report_notes.md` at the start of a session, i
 - After each step, update `docs/report_notes.md` with the result and where it came from.
 
 ## Next steps
-1. Run `python src/data.py` on the real data and record the missing days.
-2. Write `src/evaluate.py` and `src/baselines.py`.
-3. Write `src/models.py` and `src/train.py`.
+1. Write `src/baselines.py` and record its validation scores.
+2. Write `src/models.py` and `src/train.py`.

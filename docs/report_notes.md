@@ -33,6 +33,7 @@ Tags: **[verified]** checked in the source; **[ours]** from our notebook; **[fro
 ## 5. Methods (Week 2)
 - Windows for length 30, horizon 1, 6 inputs, assigned by target date: train 7,002, validation 3,652, test 7,671. No window was skipped for missing values. [ours, `python src/data.py`, 2026-12-26]
 - Train has 7,032 days but 7,002 windows: the first 30 days have no full 30-day history before them. [ours]
+- Metrics in `src/evaluate.py`: NSE, KGE (2009 version) and RMSE, all in m³/s. Hand-checked example (every forecast 1 too high for y = 1, 2, 3, 4): NSE 0.2, KGE 0.6, RMSE 1. [ours]
 - Baselines and models: [to run]
 
 ## 6. Results
@@ -56,3 +57,4 @@ Tags: **[verified]** checked in the source; **[ours]** from our notebook; **[fro
 ## Log
 - 2026-12-24: Week 1 reviewed; work plan and notes created.
 - 2026-12-26: Dataset ignored by git; notebook moved to `notebooks/01_station_selection.ipynb` and rerun with identical outputs; missing days counted (0); `dams_num` checked.
+- 2026-12-27: `src/evaluate.py` written and checked on the small example.
