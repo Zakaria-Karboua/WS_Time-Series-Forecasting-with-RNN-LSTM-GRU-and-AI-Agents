@@ -134,14 +134,33 @@ Chosen setting, per network (mean ± standard deviation over 5 seeds):
 - The 30 networks give exactly the NSE of step 2.5, and the baselines are unchanged. Linear regression uses its best setting (7 days, with water level): NSE 0.867 at h = 1 and 0.252 at h = 7.
 - Peaks are the highest day of each year. Peak bias keeps the sign, peak error ignores it. Both are reported because the signed errors cancel: GRU at h = 1 has a small bias but misses single peaks by up to 42 %. Decided before any test score.
 
-### Test scores, 2000 to 2020 (final run only)
-| Model | h | NSE | KGE | RMSE | Time | Params |
-|---|---|---|---|---|---|---|
-| Persistence | 1, 7 | | | | | |
-| Linear | 1, 7 | | | | | |
-| RNN | 1, 7 | | | | | |
-| LSTM | 1, 7 | | | | | |
-| GRU | 1, 7 | | | | | |
+### Test scores, 2000 to 2020 (final run, done once)
+[ours, `python src/final_test.py test`, 2026-12-28, commit `1644f62`; 7,671 days, networks: mean ± standard deviation over 5 seeds]
+
+| Model | h | NSE | KGE | RMSE (m³/s) | Peak bias % | Peak error % | Time (s) | Params |
+|---|---|---|---|---|---|---|---|---|
+| Persistence | 1 | 0.819 | 0.909 | 1.617 | -35.2 | 35.2 | - | - |
+| Climatology | 1 | 0.133 | 0.190 | 3.538 | -82.7 | 82.7 | - | - |
+| Linear regression | 1 | 0.901 | 0.938 | 1.198 | -22.1 | 22.3 | - | 43 |
+| RNN | 1 | 0.940 ± 0.003 | 0.960 ± 0.005 | 0.927 ± 0.022 | -8.1 ± 1.2 | 14.0 ± 1.2 | 7.3 | 4,609 |
+| LSTM | 1 | 0.943 ± 0.002 | 0.958 ± 0.005 | 0.906 ± 0.013 | -6.4 ± 1.2 | 15.2 ± 0.5 | 5.3 | 18,241 |
+| GRU | 1 | 0.945 ± 0.001 | 0.967 ± 0.004 | 0.893 ± 0.009 | -3.9 ± 1.4 | 14.9 ± 0.3 | 6.1 | 13,697 |
+| Persistence | 7 | -0.135 | 0.432 | 4.048 | -78.5 | 78.5 | - | - |
+| Climatology | 7 | 0.133 | 0.190 | 3.538 | -82.7 | 82.7 | - | - |
+| Linear regression | 7 | 0.288 | 0.367 | 3.206 | -81.0 | 81.0 | - | 43 |
+| RNN | 7 | 0.301 ± 0.007 | 0.384 ± 0.015 | 3.176 ± 0.017 | -79.9 ± 0.8 | 79.9 ± 0.8 | 3.7 | 4,609 |
+| LSTM | 7 | 0.313 ± 0.007 | 0.395 ± 0.009 | 3.149 ± 0.015 | -79.6 ± 0.8 | 79.6 ± 0.8 | 3.0 | 18,241 |
+| GRU | 7 | 0.310 ± 0.005 | 0.404 ± 0.007 | 3.157 ± 0.011 | -79.9 ± 0.6 | 79.9 ± 0.6 | 3.1 | 13,697 |
+
+- h = 1: all three networks beat linear regression. GRU has the best mean (NSE 0.945), but the gaps between networks are not clear when whole years are resampled.
+- h = 7: small gain over linear regression (NSE 0.301 to 0.313 against 0.288). Persistence still has the best KGE (0.432) with a negative NSE.
+- NSE gain over linear regression, 95 % interval from resampling whole test years (5,000 draws): h = 1, RNN 0.028 to 0.051, LSTM 0.030 to 0.056, GRU 0.030 to 0.059; h = 7, RNN -0.003 to 0.032 (not clear), LSTM 0.010 to 0.042, GRU 0.005 to 0.041. [ours, separate check script, 2026-12-28]
+- Yearly peaks: missed by 14 to 15 % at h = 1 and by about 80 % at h = 7. No model forecasts floods 7 days ahead.
+- Largest flood (54.0 m³/s, 2002-01-28), mean of 5 seeds: 53.9 (RNN), 49.5 (LSTM), 54.7 (GRU) at h = 1; 7.0 to 7.7 at h = 7. The day before was already 46.2 m³/s, and that sharp rise was missed at h = 1: 23.3 (RNN), 23.3 (LSTM), 25.4 (GRU).
+- NSE is higher than on validation for every model, persistence included, so the test period is easier to forecast; it does not mean the networks improved.
+- Negative forecasts remain and are not clipped (h = 1: 6 to 306 days per network run, 664 for linear regression).
+- Checks: scores recomputed from the saved forecasts; observations and persistence equal to the raw file; all 7,671 dates present.
+- Figures and table: `notebooks/02_results.ipynb`.
 
 ## 7. AI agent (Week 3)
 - [to run]
@@ -161,3 +180,4 @@ Chosen setting, per network (mean ± standard deviation over 5 seeds):
 - 2026-12-28: Step 2.4: 30 trainings (3 networks, 2 horizons, 5 seeds), validation only. Seed 0 gave the same learning curves as in step 2.3. `src/summarise.py` written.
 - 2026-12-28: Step 2.5: 240 trainings on validation; 7-day window without water level fixed for the networks. `src/tune.py` and `src/summarise_tuning.py` written.
 - 2026-12-28: Step 2.6: `src/final_test.py` written and rehearsed on validation. The test period has not been scored.
+- 2026-12-28: Step 2.6 done: test period scored once with the settings fixed in step 2.5. `notebooks/02_results.ipynb` written.

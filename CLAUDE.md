@@ -31,6 +31,6 @@ Read `docs/work_plan.md` and `docs/report_notes.md` at the start of a session, i
 - Linear regression: 7-day window, with water level.
 
 ## Next steps
-1. Step 2.6: final test run on 2000 to 2020, once, with the fixed settings.
-2. Results notebook that reads the saved files in `results/`.
-3. Week 3: ask Dr. Bouchemha what the AI agent is compared with, then build it.
+Week 2 is done. The test period has been scored once: do not run it again or tune on it.
+1. Week 3: ask Dr. Bouchemha what the AI agent is compared with, then build it.
+2. Week 4: choose finance or 5G.
