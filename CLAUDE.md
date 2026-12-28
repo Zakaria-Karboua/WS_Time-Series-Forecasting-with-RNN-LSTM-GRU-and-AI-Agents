@@ -26,6 +26,11 @@ Read `docs/work_plan.md` and `docs/report_notes.md` at the start of a session, i
 - Small commits with clear messages. Show the diff and ask before committing or pushing.
 - After each step, update `docs/report_notes.md` with the result and where it came from.
 
+## Settings fixed on validation (step 2.5)
+- Networks: 7-day window, without water level, 5 seeds. Do not change them after seeing a test score.
+- Linear regression: 7-day window, with water level.
+
 ## Next steps
-1. Write `src/baselines.py` and record its validation scores.
-2. Write `src/models.py` and `src/train.py`.
+1. Step 2.6: final test run on 2000 to 2020, once, with the fixed settings.
+2. Results notebook that reads the saved files in `results/`.
+3. Week 3: ask Dr. Bouchemha what the AI agent is compared with, then build it.

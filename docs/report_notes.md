@@ -128,6 +128,12 @@ Chosen setting, per network (mean ± standard deviation over 5 seeds):
 - Longer windows have slightly fewer training windows (6,667 for 365 days against 7,002 for 30 days, h = 1). The 3,652 validation dates are the same for all.
 - Validation is now predicted in batches of 256 to fit in GPU memory; this changed NSE by less than 0.00002.
 
+#### Rehearsal of the final run, validation (step 2.6)
+[ours, `python src/final_test.py val`, 2026-12-28]
+
+- The 30 networks give exactly the NSE of step 2.5, and the baselines are unchanged. Linear regression uses its best setting (7 days, with water level): NSE 0.867 at h = 1 and 0.252 at h = 7.
+- Peaks are the highest day of each year. Peak bias keeps the sign, peak error ignores it. Both are reported because the signed errors cancel: GRU at h = 1 has a small bias but misses single peaks by up to 42 %. Decided before any test score.
+
 ### Test scores, 2000 to 2020 (final run only)
 | Model | h | NSE | KGE | RMSE | Time | Params |
 |---|---|---|---|---|---|---|
@@ -154,3 +160,4 @@ Chosen setting, per network (mean ± standard deviation over 5 seeds):
 - 2026-12-28: `src/models.py` and `src/train.py` written and checked; six networks trained with one seed, validation only. Learning curves in `results/learning_curves_seed0.csv`.
 - 2026-12-28: Step 2.4: 30 trainings (3 networks, 2 horizons, 5 seeds), validation only. Seed 0 gave the same learning curves as in step 2.3. `src/summarise.py` written.
 - 2026-12-28: Step 2.5: 240 trainings on validation; 7-day window without water level fixed for the networks. `src/tune.py` and `src/summarise_tuning.py` written.
+- 2026-12-28: Step 2.6: `src/final_test.py` written and rehearsed on validation. The test period has not been scored.

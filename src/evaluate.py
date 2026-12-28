@@ -3,6 +3,7 @@
 Always give these functions values in m3/s, not scaled values.
 """
 import numpy as np
+import pandas as pd
 
 
 def rmse(observed, predicted):
@@ -40,9 +41,26 @@ def evaluate(observed, predicted):
     }
 
 
+def peak_scores(observed, predicted, dates):
+    """Errors on the highest day of each year, in % of the observed peak.
+
+    Bias keeps the sign (negative: floods forecast too low), so errors can cancel.
+    Error ignores the sign: it is the typical size of a miss.
+    """
+    table = pd.DataFrame({"observed": observed, "predicted": predicted}, index=dates)
+    peak_days = table.groupby(table.index.year)["observed"].idxmax()
+    peaks = table.loc[peak_days]
+    errors = 100 * (peaks["predicted"] - peaks["observed"]) / peaks["observed"]
+    return {"Peak bias %": errors.mean(), "Peak error %": errors.abs().mean()}
+
+
 if __name__ == "__main__":
     # Small example to check by hand: every forecast is 1 m3/s too high
     observed = [1, 2, 3, 4]
     predicted = [2, 3, 4, 5]
     for name, value in evaluate(observed, predicted).items():
         print(f"{name}: {value:.3f}")
+
+    # Two years with peaks 10 and 20, forecast as 5 and 22: errors -50 % and +10 %
+    dates = pd.to_datetime(["2001-01-01", "2001-01-02", "2002-01-01", "2002-01-02"])
+    print(peak_scores([1, 10, 20, 2], [9, 5, 22, 30], dates), "expected: -20 and 30")
