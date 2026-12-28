@@ -51,14 +51,14 @@ def scale(table):
     return (table - mean) / std, mean, std
 
 
-def make_windows(table, split, length=30, horizon=1):
+def make_windows(table, split, length=30, horizon=1, inputs=INPUTS):
     """Build inputs X (days t-length+1 to t) and targets y (day t+horizon).
 
     A window belongs to a split according to its target date.
     Windows with any missing value are skipped.
     """
     start, end = SPLITS[split]
-    values = table[INPUTS].to_numpy(dtype="float32")
+    values = table[inputs].to_numpy(dtype="float32")
     target = table[TARGET].to_numpy(dtype="float32")
 
     X, y, dates = [], [], []

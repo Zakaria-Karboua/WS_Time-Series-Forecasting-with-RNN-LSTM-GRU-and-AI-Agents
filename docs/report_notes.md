@@ -34,9 +34,101 @@ Tags: **[verified]** checked in the source; **[ours]** from our notebook; **[fro
 - Windows for length 30, horizon 1, 6 inputs, assigned by target date: train 7,002, validation 3,652, test 7,671. No window was skipped for missing values. [ours, `python src/data.py`, 2026-12-26]
 - Train has 7,032 days but 7,002 windows: the first 30 days have no full 30-day history before them. [ours]
 - Metrics in `src/evaluate.py`: NSE, KGE (2009 version) and RMSE, all in m³/s. Hand-checked example (every forecast 1 too high for y = 1, 2, 3, 4): NSE 0.2, KGE 0.6, RMSE 1. [ours]
-- Baselines and models: [to run]
+- Baselines in `src/baselines.py`, 30-day window, horizons 1 and 7, all scored on the same 3,652 validation dates. [ours]
+  - Persistence: discharge on day t. Equal to the raw file h days earlier on every validation date.
+  - Climatology: mean of the same calendar day, 1970-10-01 to 1989-12-31 only. 29 February has only 5 training values, so it uses the average of the 28 February and 1 March means.
+  - Linear regression: 30 days × 6 inputs = 180 inputs, one model per horizon, fitted on 7,002 (h = 1) and 6,996 (h = 7) training windows.
+- **Setting fixed for the networks (step 2.5): 7-day window, without water level.** Chosen on validation with a rule written before the runs: highest NSE averaged over the 3 networks, 2 horizons and 5 seeds; a simpler setting wins if it is within the seed noise. [ours, 2026-12-28]
+- Linear regression was given the same 8 settings. Its best is 7 days with water level.
+- RNN, LSTM and GRU in `src/models.py` and `src/train.py`: one class, same settings for all. 1 layer, hidden size 64, Adam 0.001, batch 256, MSE loss on scaled discharge, gradient clipping at 1.0, one model per horizon. [ours]
+  - Early stopping: at most 200 epochs, stop after 15 epochs without a better validation loss, keep the best epoch.
+  - Checks: each network memorised 32 training windows; a window does not change when all data after day t are altered; same validation dates as the baselines; a second run gave the same learning curves. [ours, 2026-12-28]
 
 ## 6. Results
+
+### Validation scores, 1990-01-01 to 1999-12-31 (not test scores)
+[ours, `python src/baselines.py`, 2026-12-27]
+
+| Model | h | NSE | KGE | RMSE (m³/s) |
+|---|---|---|---|---|
+| Persistence | 1 | 0.765 | 0.882 | 2.011 |
+| Persistence | 7 | -0.209 | 0.395 | 4.558 |
+| Climatology | 1 | 0.073 | 0.107 | 3.990 |
+| Climatology | 7 | 0.073 | 0.107 | 3.990 |
+| Linear regression | 1 | 0.867 | 0.924 | 1.514 |
+| Linear regression | 7 | 0.235 | 0.296 | 3.625 |
+
+- Linear regression has the best NSE and RMSE at both horizons. At h = 7, persistence has the best KGE (0.395) but a negative NSE.
+- Linear regression gives some negative discharges: 407 of 3,652 days at h = 1 (lowest -1.33 m³/s) and 277 at h = 7 (lowest -2.23). They are not clipped.
+
+#### Neural networks, validation, 5 seeds (mean ± standard deviation)
+[ours, `python src/train.py` for seeds 0 to 4, then `python src/summarise.py`, 2026-12-28]
+
+| Model | h | NSE | KGE | RMSE (m³/s) |
+|---|---|---|---|---|
+| RNN | 1 | 0.937 ± 0.002 | 0.945 ± 0.005 | 1.042 ± 0.018 |
+| LSTM | 1 | 0.935 ± 0.004 | 0.943 ± 0.008 | 1.059 ± 0.036 |
+| GRU | 1 | 0.939 ± 0.002 | 0.959 ± 0.008 | 1.025 ± 0.016 |
+| RNN | 7 | 0.273 ± 0.006 | 0.323 ± 0.027 | 3.533 ± 0.014 |
+| LSTM | 7 | 0.269 ± 0.003 | 0.294 ± 0.010 | 3.544 ± 0.007 |
+| GRU | 7 | 0.267 ± 0.003 | 0.307 ± 0.018 | 3.549 ± 0.007 |
+
+- All 30 runs beat linear regression in NSE and RMSE (0.867 at h = 1, 0.235 at h = 7).
+- GRU is slightly ahead at h = 1 and RNN at h = 7, but the mean NSE gaps are at most 0.004 and 0.006. With 5 seeds this is not a clear ranking.
+- At h = 7 the best epoch comes early (4 to 10 for LSTM and GRU, 10 to 36 for RNN); after that the training loss keeps falling, while the validation loss rises for LSTM and GRU (overfitting) and stays roughly flat for RNN. See `results/learning_curves.png`.
+- Seeds measure training randomness only, not the uncertainty from having one station and one validation period.
+
+#### Neural networks, validation, ONE seed (seed 0, step 2.3)
+[ours, `python src/train.py`, 2026-12-28, RTX 4050 laptop GPU]
+
+| Model | h | NSE | KGE | RMSE (m³/s) | Best epoch | Time (s) | Params |
+|---|---|---|---|---|---|---|---|
+| RNN | 1 | 0.939 | 0.951 | 1.022 | 98 | 9.0 | 4,673 |
+| LSTM | 1 | 0.939 | 0.951 | 1.027 | 59 | 5.0 | 18,497 |
+| GRU | 1 | 0.942 | 0.956 | 0.998 | 69 | 5.9 | 13,889 |
+| RNN | 7 | 0.282 | 0.370 | 3.511 | 36 | 3.4 | 4,673 |
+| LSTM | 7 | 0.269 | 0.294 | 3.544 | 8 | 1.7 | 18,497 |
+| GRU | 7 | 0.266 | 0.318 | 3.552 | 5 | 1.4 | 13,889 |
+
+- All three beat linear regression in NSE and RMSE at both horizons. Do not rank the three networks from this one seed: see the 5-seed table above.
+- Early stopping used these same validation dates, so the network scores are slightly optimistic compared with the baselines.
+- Largest validation flood (52.8 m³/s, 1995-01-30): forecasts of 39.5 to 44.1 at h = 1 and only 7.8 to 9.8 at h = 7.
+- Small negative forecasts remain (lowest -0.47 m³/s at h = 1, -0.85 at h = 7). They are not clipped.
+
+#### Window length and water level, validation (step 2.5)
+[ours, `python src/tune.py` for seeds 0 to 4, then `python src/summarise_tuning.py`, 2026-12-28; 240 trainings, 0 failed]
+
+NSE averaged over RNN, LSTM, GRU and 5 seeds; linear regression alone for comparison.
+
+| Window | Water level | Networks h=1 | Networks h=7 | Networks mean | Seed std | Linear h=1 | Linear h=7 |
+|---|---|---|---|---|---|---|---|
+| **7** | **without** | **0.9314** | **0.2801** | **0.6058** | **0.0009** | 0.863 | 0.233 |
+| 30 | without | 0.9369 | 0.2731 | 0.6050 | 0.0017 | 0.863 | 0.223 |
+| 90 | without | 0.9383 | 0.2710 | 0.6046 | 0.0009 | 0.859 | 0.180 |
+| 365 | without | 0.9375 | 0.2710 | 0.6042 | 0.0019 | 0.825 | -0.078 |
+| 30 | with | 0.9368 | 0.2698 | 0.6033 | 0.0019 | 0.867 | 0.235 |
+| 365 | with | 0.9376 | 0.2685 | 0.6030 | 0.0014 | 0.816 | -0.192 |
+| 90 | with | 0.9366 | 0.2688 | 0.6027 | 0.0011 | 0.860 | 0.165 |
+| 7 | with | 0.9285 | 0.2747 | 0.6016 | 0.0008 | 0.867 | 0.252 |
+
+Chosen setting, per network (mean ± standard deviation over 5 seeds):
+
+| Model | h | NSE | KGE | RMSE (m³/s) |
+|---|---|---|---|---|
+| RNN | 1 | 0.930 ± 0.002 | 0.947 ± 0.006 | 1.094 ± 0.014 |
+| LSTM | 1 | 0.930 ± 0.002 | 0.947 ± 0.007 | 1.098 ± 0.017 |
+| GRU | 1 | 0.934 ± 0.001 | 0.956 ± 0.009 | 1.064 ± 0.009 |
+| RNN | 7 | 0.280 ± 0.004 | 0.326 ± 0.009 | 3.516 ± 0.010 |
+| LSTM | 7 | 0.281 ± 0.001 | 0.327 ± 0.007 | 3.514 ± 0.003 |
+| GRU | 7 | 0.279 ± 0.003 | 0.337 ± 0.008 | 3.521 ± 0.008 |
+
+- All 8 settings are close: the mean NSE goes from 0.6016 to 0.6058. The gap between 7 and 30 days without water level (0.0008) is within the seed noise.
+- The horizons disagree: 7 days is best at h = 7, but at h = 1 windows of 30 days or more are about 0.006 better.
+- LSTM and GRU gain almost nothing from 90 or 365 days, so long memory does not help here.
+- Longer windows have slightly fewer training windows (6,667 for 365 days against 7,002 for 30 days, h = 1). The 3,652 validation dates are the same for all.
+- Validation is now predicted in batches of 256 to fit in GPU memory; this changed NSE by less than 0.00002.
+
+### Test scores, 2000 to 2020 (final run only)
 | Model | h | NSE | KGE | RMSE | Time | Params |
 |---|---|---|---|---|---|---|
 | Persistence | 1, 7 | | | | | |
@@ -58,3 +150,7 @@ Tags: **[verified]** checked in the source; **[ours]** from our notebook; **[fro
 - 2026-12-24: Week 1 reviewed; work plan and notes created.
 - 2026-12-26: Dataset ignored by git; notebook moved to `notebooks/01_station_selection.ipynb` and rerun with identical outputs; missing days counted (0); `dams_num` checked.
 - 2026-12-27: `src/evaluate.py` written and checked on the small example.
+- 2026-12-27: `src/baselines.py` written, checked against the raw file and run on validation only.
+- 2026-12-28: `src/models.py` and `src/train.py` written and checked; six networks trained with one seed, validation only. Learning curves in `results/learning_curves_seed0.csv`.
+- 2026-12-28: Step 2.4: 30 trainings (3 networks, 2 horizons, 5 seeds), validation only. Seed 0 gave the same learning curves as in step 2.3. `src/summarise.py` written.
+- 2026-12-28: Step 2.5: 240 trainings on validation; 7-day window without water level fixed for the networks. `src/tune.py` and `src/summarise_tuning.py` written.
