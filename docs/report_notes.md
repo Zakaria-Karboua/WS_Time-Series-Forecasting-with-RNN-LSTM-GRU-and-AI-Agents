@@ -453,6 +453,101 @@ QLIKE and RMSE: lower is better. Gain: QLIKE of HAR minus QLIKE of the model, po
 - Lowest forecast allowed: 0.274 %² for oil, as on day 2, and 0.030 m³/s for DE214030.
 - `auto_models.py` does not contain "oil", "river" or "DE2".
 
+### 31 December step: the networks
+[ours, `python src/auto_train.py DE214030`, `python src/auto_train.py oil`, `python src/auto_checks.py`, `python src/oil_tables.py`, 2026-12-29. Validation only. Files: `results/auto/`. The choice rule of the agent has not been applied.]
+
+`src/auto_train.py` trains the MLP, RNN, GRU and LSTM of any card, with MSE or QLIKE as the loss. It has the same training rules as in Week 2. A network model is the mean of its 5 seeds.
+
+**DE214030 first.** 40 runs compared seed by seed with Week 2, before the lowest forecast is applied. The largest NSE difference is 0.00002 (limit 0.01). The mean NSE is the same as in Week 2 to 3 decimals. The small gap comes from the GPU, which uses reduced precision for recurrent layers. Our forecasts are made on the CPU. With the GPU setting of Week 2, the one network tried gives a gap of 3e-10. [scratch check]
+
+**Oil, every setting.** 160 runs, none failed. QLIKE of single networks, mean of 5 seeds. "Mean" is over the 4 networks. "Noise" is its standard deviation over the seeds.
+
+| h | Window | Loss | MLP | RNN | GRU | LSTM | Mean | Noise | Mean RMSE, %² |
+|---|---|---|---|---|---|---|---|---|---|
+| 1 | 5 | MSE | 2.425 | 2.446 | 2.422 | 2.421 | 2.4285 | 0.0074 | 9.04 |
+| 1 | 10 | MSE | 2.420 | 2.434 | 2.403 | 2.405 | 2.4154 | 0.0072 | 8.95 |
+| 1 | 22 | MSE | 2.404 | 2.415 | 2.393 | 2.397 | 2.4022 | 0.0111 | 8.93 |
+| **1** | **22** | **QLIKE** | 2.387 | 2.395 | 2.387 | 2.383 | **2.3879** | 0.0016 | 8.91 |
+| 5 | 5 | MSE | 2.436 | 2.460 | 2.455 | 2.439 | 2.4477 | 0.0088 | 4.62 |
+| 5 | 10 | MSE | 2.425 | 2.428 | 2.418 | 2.423 | 2.4236 | 0.0022 | 4.44 |
+| 5 | 22 | MSE | 2.398 | 2.392 | 2.399 | 2.398 | 2.3966 | 0.0046 | 4.25 |
+| **5** | **22** | **QLIKE** | 2.386 | 2.392 | 2.391 | 2.391 | **2.3902** | 0.0008 | 4.29 |
+
+- **Settings kept: 22 days and QLIKE, at both horizons.** "Within the seed noise" means: the gap with the best setting is at most the noise of the best setting. This was written in the code before the oil runs.
+- At h = 1 the window choice is close: 22 days beats 10 days by 0.0132, for a noise of 0.0111.
+- QLIKE as the loss lowers the QLIKE score and makes the seeds agree more. At h = 5 its RMSE is slightly worse than with MSE, as expected.
+
+**All models.** Same columns as the tables of day 2. Networks: mean of 5 seeds, settings above.
+
+| Model | QLIKE, h=1 | RMSE, h=1 | Gain over HAR, h=1 | QLIKE, h=5 | RMSE, h=5 | Gain over HAR, h=5 |
+|---|---|---|---|---|---|---|
+| Constant | 2.495 | 9.21 | -0.088 (-0.176 to -0.018) | 2.495 | 4.87 | -0.087 (-0.173 to -0.019) |
+| 5-day average | 2.876 | 9.56 | -0.469 (-0.662 to -0.297) | 2.881 | 5.62 | -0.473 (-0.662 to -0.317) |
+| 22-day average | 2.425 | 9.06 | -0.018 (-0.030 to -0.008) | 2.426 | 4.58 | -0.018 (-0.032 to -0.007) |
+| HAR | 2.407 | 9.06 | reference | 2.408 | 4.57 | reference |
+| GARCH | 2.401 | 8.99 | +0.006 (-0.011 to +0.025) | 2.407 | 4.50 | +0.000 (-0.018 to +0.021) |
+| MLP | 2.382 | 8.90 | +0.025 (+0.009 to +0.041) | 2.382 | 4.22 | +0.026 (+0.012 to +0.040) |
+| RNN | 2.390 | 8.90 | +0.017 (-0.012 to +0.046) | 2.388 | 4.29 | +0.020 (+0.002 to +0.038) |
+| GRU | 2.381 | 8.91 | +0.026 (+0.007 to +0.045) | 2.389 | 4.29 | +0.019 (+0.001 to +0.036) |
+| LSTM | 2.379 | 8.86 | +0.028 (+0.008 to +0.047) | 2.387 | 4.23 | +0.020 (+0.003 to +0.039) |
+
+- On validation, the networks have a better QLIKE than HAR in all 8 cases, and the interval is above 0 in 7 of them (not the RNN at h = 1). The gain is small, about the size of the gain of HAR over the 22-day average. RMSE is about 2 % lower at h = 1 and 6 to 8 % lower at h = 5.
+- **Against GARCH the gain is not clear:** 7 of 8 intervals contain 0. Only the MLP at h = 5 is above (+0.026, +0.003 to +0.048). [scratch run of `gain_interval` on the saved forecasts]
+- **These gains are optimistic.** Validation was used to stop training and to choose the window and the loss. Test: stop early on two of the four years, score the other two, then exchange. The mean gain over HAR stays positive in all 8 cases but is smaller, and 4 of 8 intervals contain 0. The window and the loss had still seen all four years. [scratch check, 80 trainings, not used for any choice]
+
+| Gain over HAR, early stopping on other years | h = 1 | h = 5 |
+|---|---|---|
+| MLP | +0.017 (-0.001 to +0.036) | +0.025 (+0.010 to +0.041) |
+| RNN | +0.002 (-0.031 to +0.034) | +0.013 (-0.007 to +0.032) |
+| GRU | +0.022 (+0.002 to +0.041) | +0.018 (+0.001 to +0.035) |
+| LSTM | +0.021 (+0.001 to +0.042) | +0.014 (-0.007 to +0.035) |
+
+- **Memory adds nothing visible:** the MLP is as good as the recurrent networks, as on the river.
+- **A probable reason for the gain: the sign of the return.** HAR and GARCH(1,1) only see squares. When all signs are exchanged in the inputs, the gain over HAR disappears (between -0.044 and 0.000). After a fall of more than 3 %, the forecasts are 11 to 41 % higher than with the sign exchanged. So part of the gain may come from this extra information, not from the networks themselves. GJR-GARCH, below, tests this. [scratch check]
+- In 2018 the networks do not clearly beat HAR: QLIKE 2.202 to 2.231 against 2.203 at h = 1, 2.198 to 2.211 against 2.207 at h = 5.
+
+**Checks**
+
+| Check | Result |
+|---|---|
+| All values after day t replaced, every validation day | 0 of 69,056 forecasts changed (both cards, simple models and networks), all 9,296 targets changed |
+| Day t itself changed | 50 of 50 GRU forecasts changed at each horizon, so the check above can fail [scratch check] |
+| Values after training replaced | same input scaling and target mean for every network kept |
+| Lowest variance forecast of the 160 oil runs, before the floor | 0.950 %², all positive. The floor (0.274) is never used by a network |
+| 32 training windows learned by heart, 4 networks, both losses | less than 1 % of the error of the best constant is left |
+| Seed 0 trained again, for all 10 settings of the two cards | same scores and same best epoch, difference 0 |
+| Simple models | same scores as before. Networks loaded from their files give the saved forecasts |
+
+- QLIKE has no lowest value when the observed variance is 0, so days with a zero return are left out of the memorising check only.
+- Four models are trained at the same time, so the saved training times cannot be compared with Week 2.
+
+### GJR-GARCH, a reference that sees the sign
+[ours, `python src/oil_baselines.py` and `python src/oil_tables.py`, 2026-12-29. Validation only. Files: `results/oil/baseline_*_val_h*.csv` and `results/auto/oil/against_gjr_h*.csv`.]
+
+- **Why:** the networks receive the sign of the return, but HAR and GARCH(1,1) do not. GJR-GARCH(1,1) is GARCH with one more weight, `gamma`, used only after a fall: `σ²_{t+1} = ω + (α + γ × [r_t < 0]) r_t² + β σ²_t`, with zero mean. For the days after t+1, the sign is unknown, so we count half of `gamma`.
+- **Reference only.** It is not in the card, so the agent cannot choose it. The list of models and the choice rule were already frozen. It was added after the scores of the networks, and its own validation score (about 2.384 and 2.394) had been seen before this decision.
+- **Fitted on 2008-2015:** omega 0.0082, alpha 0.0152, gamma 0.0550, beta 0.9558. A fall weighs 0.070 and a rise 0.015, so a fall counts about 4.6 times more.
+
+| h | QLIKE | RMSE, %² | Gain over HAR, 95 % interval | 2016 | 2017 | 2018 | 2019 |
+|---|---|---|---|---|---|---|---|
+| 1 | 2.384 | 8.87 | +0.023 (-0.002 to +0.049) | 2.982 | 1.999 | 2.198 | 2.406 |
+| 5 | 2.394 | 4.24 | +0.013 (-0.010 to +0.037) | 2.989 | 2.001 | 2.210 | 2.427 |
+
+Gain over GJR-GARCH in QLIKE, with its 95 % interval. Positive: better than GJR-GARCH.
+
+| Model | h = 1 | h = 5 |
+|---|---|---|
+| GARCH | -0.017 (-0.037 to +0.002) | -0.013 (-0.033 to +0.004) |
+| MLP | +0.002 (-0.022 to +0.025) | +0.013 (-0.008 to +0.033) |
+| RNN | -0.006 (-0.027 to +0.015) | +0.006 (-0.015 to +0.026) |
+| GRU | +0.003 (-0.018 to +0.023) | +0.006 (-0.012 to +0.023) |
+| LSTM | +0.005 (-0.020 to +0.028) | +0.007 (-0.012 to +0.026) |
+
+- **No network clearly beats GJR-GARCH on validation:** all 8 intervals contain 0. At h = 1 the gains are almost 0. At h = 5 they are positive but not clear, and the network scores are optimistic (early stopping and settings used these years).
+- This agrees with the idea that a large part of the gain over HAR comes from the sign. It does not prove it: GJR-GARCH is not clearly better than GARCH or HAR either.
+- **It will be scored in the single test run**, with the other models, as a reference.
+- Checks: changing all returns after day t changes 0 of 41,804 forecasts of the simple models, and all the targets. Changing all returns after 2015 does not change any fitted parameter. Our GJR-GARCH equals arch (largest relative difference 9e-16). All the other saved scores and forecasts are identical, digit for digit.
+
 ## 11. Limitations
 - **One river.** One easy catchment, chosen with a score from the test period. The conclusions may not hold elsewhere.
 - **No future weather.** The models do not know the rain after day t. With perfect weather, NSE at h = 7 goes from about 0.27 to 0.82 on validation, so this is the main limit at 7 days.
@@ -463,6 +558,7 @@ QLIKE and RMSE: lower is better. Gain: QLIKE of HAR minus QLIKE of the model, po
 - **Floods.** Few flood days (50 in 1990-1999, 72 in 2000-2020). The limit of 18.5 m³/s is ours, not official. Daily data miss flash floods.
 - **Reasons.** They describe what the networks use, not physical causes.
 - **Validation scores are optimistic** for the networks and the MLP: early stopping and settings used the same years.
+- **Oil: networks and simple models do not see the same thing.** The networks receive the sign of the return, HAR and GARCH(1,1) do not. GJR-GARCH also sees it, and no network clearly beats it on validation. So we have no proof that a network is needed.
 - **The test period has been used once** for the models and once for the agent. The extra checks have no test score.
 
 ## Log
@@ -487,3 +583,5 @@ QLIKE and RMSE: lower is better. Gain: QLIKE of HAR minus QLIKE of the model, po
 - 2026-12-29: Week 4, day 1: `src/oil_config.py` and `src/oil_data.py` written and checked. No baseline, no network and no score yet.
 - 2026-12-29: Week 4, day 2: `src/oil_evaluate.py` and `src/oil_baselines.py` written, checked and run on validation only. HAR with QLIKE kept as the reference. No network yet, and nothing computed on the test period.
 - 2026-12-29: Week 4, 30 December step: 22-day average added to `src/oil_baselines.py`; `src/auto_cards.py`, `src/auto_models.py` and `src/auto_checks.py` written and checked on validation only. `CLAUDE.md` updated with the rules of the general agent. No network and no agent yet.
+- 2026-12-29: Week 4, 31 December step: `src/auto_train.py` and `src/oil_tables.py` written, networks added to both cards, `src/auto_checks.py` extended. DE214030 matches Week 2, then 160 oil trainings on validation only. Kept: 22 days and QLIKE at both horizons. The choice rule is not applied yet, and nothing was computed on the test period.
+- 2026-12-29: Week 4: GJR-GARCH added to `src/oil_baselines.py` and to the tables as a reference, validation only. It is not in the card. The agent, its list and its rule do not change.

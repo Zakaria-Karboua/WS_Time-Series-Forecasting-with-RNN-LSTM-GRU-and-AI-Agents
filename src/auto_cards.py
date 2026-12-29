@@ -3,6 +3,8 @@
 A card is a plain dictionary. This is the only file of the agent that names a series.
 The data are cut at the end of validation when they are loaded.
 """
+from functools import partial
+
 import pandas as pd
 
 import config
@@ -10,18 +12,28 @@ import evaluate
 import oil_config
 import oil_evaluate
 from auto_models import AVERAGE, CLIMATOLOGY, CONSTANT, LINEAR
+from auto_train import NETWORK
 from data import load_station
 from oil_baselines import (fit_garch, fit_har_qlike, garch_forecast, har_forecast,
                            har_inputs, load_returns, observed_variance)
 from oil_data import make_windows
 
 
+# --- Networks, simplest first ---
+
+def networks(**settings):
+    """The four networks, with the same settings. A list means: choose on validation."""
+    return {cell: {"method": NETWORK, "cell": cell, **settings}
+            for cell in ["MLP", "RNN", "GRU", "LSTM"]}
+
+
 # --- Oil: data, target and the two models that only oil uses ---
 
 def load_oil():
-    """Daily returns in % from 2008, and their squares."""
+    """Daily returns in % from 2008, their size and their squares."""
     returns = load_returns().loc[oil_config.SPLITS["train"][0]:]
-    return pd.DataFrame({"return": returns, "squared return": returns**2})
+    return pd.DataFrame({"return": returns, "absolute return": returns.abs(),
+                         "squared return": returns**2})
 
 
 def oil_observed(data, split, horizon):
@@ -63,6 +75,10 @@ def river_observed(data, split, horizon):
     return flow[flow.index >= data.index[0]]
 
 
+def squared_error(observed, forecast):
+    return (observed - forecast) ** 2
+
+
 # --- The cards. Models go from the simplest to the most complex ---
 
 OIL = {
@@ -75,30 +91,37 @@ OIL = {
     "daily value": "squared return",
     "floor days": 22,
     "scores": oil_evaluate.evaluate,
+    "daily loss": oil_evaluate.qlike_per_day,
     "models": {
         "Constant": {"method": CONSTANT},
         "5-day average": {"method": AVERAGE, "days": 5},
         "22-day average": {"method": AVERAGE, "days": 22},
         "HAR": {"method": (fit_har, forecast_har)},
         "GARCH": {"method": (fit_garch_card, forecast_garch)},
+        **networks(inputs=["return", "absolute return"], days=oil_config.WINDOWS,
+                   loss=["MSE", "QLIKE"], positive=True, seeds=oil_config.SEEDS),
     },
 }
 
 DE214030 = {
     "name": "River flow at Neukenroth",
     "unit": "m³/s",
-    "load": lambda: load_river("DE214030"),
+    "load": partial(load_river, "DE214030"),
     "observed": river_observed,
     "horizons": config.HORIZONS,
     "splits": config.SPLITS,
     "daily value": config.TARGET,
     "floor days": 7,
     "scores": evaluate.evaluate,
+    "daily loss": squared_error,
     "models": {
         "Persistence": {"method": AVERAGE, "days": 1},
         "Climatology": {"method": CLIMATOLOGY},
         "Linear regression": {"method": LINEAR, "days": config.FINAL_WINDOW,
                               "inputs": config.LINEAR_INPUTS},
+        # Fixed in Week 2, never tuned again
+        **networks(inputs=config.NETWORK_INPUTS, days=config.FINAL_WINDOW, loss="MSE",
+                   positive=False, seeds=config.SEEDS),
     },
 }
 

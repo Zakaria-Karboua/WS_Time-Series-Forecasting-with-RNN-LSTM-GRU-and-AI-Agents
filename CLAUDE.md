@@ -57,7 +57,10 @@ Read `docs/work_plan.md`, `docs/week4_plan.md` and `docs/report_notes.md` at the
 - Networks: 7-day window, without water level, 5 seeds. Do not change them after seeing a test score.
 - Linear regression: 7-day window, with water level.
 
+## Oil settings fixed on validation (Week 4)
+- Networks and MLP: 22-day window, QLIKE loss, at both horizons, 5 seeds. Do not change them after seeing a test score.
+
 ## Next steps
 Weeks 2 and 3 are done. The river test period has been scored once for the networks and once for the agent: do not run it again or tune on it.
-1. Week 4, 31 December step: `src/auto_train.py`, DE214030 networks first, then the oil networks with window and loss. Done: data, scores, baselines, cards, `fit` and `forecast` of the simple models. Check them with `python src/auto_checks.py`.
+1. Week 4, 3 January step: `src/auto_tools.py` and `src/auto_agent.py` (choice rule, range, reasons, what if, alert, report and log). Done: data, scores, baselines, cards, simple models, networks (`python src/auto_train.py <series>`). Check them with `python src/auto_checks.py`.
 2. Live demo: `notebooks/03_agent_demo.ipynb`, 1990-1999 only. It needs `checkpoints/` (`python src/final_test.py val`).
