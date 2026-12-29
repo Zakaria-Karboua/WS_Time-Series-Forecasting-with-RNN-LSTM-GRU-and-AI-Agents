@@ -1,10 +1,16 @@
-# Week 4 plan: Brent oil volatility, 1 and 5 trading days ahead
+# Week 4 plan: one automatic forecasting agent, tested on Brent oil volatility
 
-**Goal:** use the river pipeline on a financial series: data, baselines, networks, then the agent. We forecast the size of price moves, not their direction. This is a study, not investment advice.
+**Goal:** one agent for any daily series. We describe the series in a short "card". The agent then checks the data, fits the models, chooses one, forecasts and explains, with one command. The main series is Brent oil volatility, 1 and 5 trading days ahead. We forecast the size of price moves, not their direction. This is a study, not investment advice.
 
-**Question for the report:** do the networks beat HAR and GARCH, two simple models that are hard to beat? "No" is also a good answer.
+**Deadline:** about 12 January 2027.
 
-Counts marked [checked] come from the real file, downloaded on 2026-12-29 (`python src/oil_data.py` for the splits). No volatility of the test period was looked at.
+**Questions for the report:** "no" is also a good answer to both.
+1. Do the networks beat HAR and GARCH, two simple models that are hard to beat?
+2. Does the same agent, with no change, work on a river it has never seen?
+
+**Changed on 2026-12-29:** the agent is now general and automatic (sections 7 to 12). Sections 1 to 6 are the oil study. Its data, split and scores do not change.
+
+Counts marked [checked] come from the real file, downloaded on 2026-12-29 (`python src/oil_data.py` for the splits), and for the rivers from the CAMELS-DE files. No volatility or flow of a test period was looked at, only the number of missing days.
 
 ## 1. Data
 - **Source:** Europe Brent spot price, U.S. Energy Information Administration (EIA), daily file `RBRTEd.xls`: https://www.eia.gov/dnav/pet/hist/LeafHandler.ashx?n=PET&s=RBRTE&f=D. Free, no account. Dollars per barrel, one price per trading day.
@@ -41,7 +47,8 @@ Counts marked [checked] come from the real file, downloaded on 2026-12-29 (`pyth
 All are fitted on 2008-2015 only, then kept fixed, like the networks.
 - **Constant:** the mean training variance, the same forecast every day. A model that does not beat it has learned nothing about calm and nervous periods.
 - **5-day average:** the average squared return of the last 5 days, at both horizons. Yesterday alone does not work: some returns are exactly zero, and QLIKE cannot score a forecast of zero.
-- **HAR:** linear regression on three averages of `r²`: last day, last 5 days, last 22 days. It is the "linear regression" of this project. We fit two versions, one that minimises the squared error and one that minimises QLIKE, with all coefficients at 0 or above. For each horizon, we keep the one with the lowest validation QLIKE.
+- **22-day average:** the average squared return of the last 22 days, at both horizons. New. On day 2, HAR put almost all its weight on this average (0.98 and 0.97), so we check if fitting HAR adds anything to it. It has nothing to fit.
+- **HAR:** linear regression on three averages of `r²`: last day, last 5 days, last 22 days. It is the "linear regression" of this project. We fit two versions, one that minimises the squared error and one that minimises QLIKE, with all coefficients at 0 or above. For each horizon, we keep the one with the lowest validation QLIKE. Done on day 2: the QLIKE version, at both horizons. Only this one is a candidate for the agent.
 - **GARCH(1,1):** `σ²_{t+1} = ω + α r_t² + β σ²_t` with zero mean, because our target is the raw squared return. Tomorrow's variance depends on today's shock and today's variance. For 5 days, average its forecasts of days 1 to 5.
 - **Tool for GARCH:** the `arch` package, checked against our own few lines of the recursion.
 - **Floor for every model:** a forecast cannot be below the smallest 22-day variance of the training period. HAR could otherwise give a negative variance, and a forecast very close to zero makes QLIKE explode.
@@ -51,7 +58,7 @@ All are fitted on 2008-2015 only, then kept fixed, like the networks.
 - **Inputs:** the return (its sign matters: falls and rises may act differently) and its absolute value. Scaling is learned on training only.
 - **Output:** a softplus, `ln(1 + eˣ)`, after the last layer, so the variance is always positive. It is added around the river classes, which do not change.
 - **Target:** the variance divided by its training mean, one mean per horizon. Values are then around 1, and always positive like the softplus. Forecasts are multiplied back before any score.
-- **Same training rules as the river:** Adam 0.001, batch 256, gradient clipping 1.0, at most 200 epochs, patience 15, best validation epoch kept.
+- **Same training rules as the river**, in a new loop that also accepts QLIKE (`auto_train.py`): Adam 0.001, batch 256, gradient clipping 1.0, at most 200 epochs, patience 15, best validation epoch kept.
 - **Window:** 5, 10 or 22 days, chosen on validation for each horizon, so no model sees more days than HAR. That is 120 trainings (3 windows, 4 models, 2 horizons, 5 seeds), against 240 for the river, on far fewer days.
 - **Loss:** the river used MSE. Here a few crisis days can dominate it, so we also try QLIKE as the loss, on validation, with the window chosen for that horizon (40 more trainings, 160 in total).
 - **Rule written before the runs:** for each horizon separately, keep the lowest validation QLIKE, averaged over the networks. The window and the loss can therefore differ between 1 and 5 days. If the gap is within the seed noise, keep the simpler setting: shorter window, MSE.
@@ -76,71 +83,184 @@ def qlike(observed, forecast):
 We report mean ± standard deviation over the seeds, and the gain over HAR with its 95 % interval. We also give the scores year by year, because 2020 may dominate RMSE. 2026 stops on September 30.
 
 ## 7. Agent
-**Imported without change:** the network classes, the MSE training loop, `predict` and `rmse`.
+**Idea:** the agent knows how to forecast a daily series, but not which one. Everything about the series is in its *card*, a plain dictionary. There is no "if oil" or "if river" in the agent.
 
-**Same idea, new code** (the river tools are tied to the river inputs and units):
-- The loop observe, act, decide, conclude, explain, and the log of every step.
-- Mean of the 15 recurrent networks, with their disagreement.
-- Likely range from the 100 past forecasts closest in size. At 1 day it will be very wide.
-- The 5 most similar periods of 2008-2015, and what followed.
+### 7.1 One command
+`python src/auto_agent.py oil` does, in this order:
+1. **Check** the data: missing days, duplicates, impossible values, values never seen in training.
+2. **Fit** the baselines on training.
+3. **Train** the networks, after choosing their window and loss on validation if the card gives several.
+4. **Choose** the model, separately for each horizon (rule in 7.4).
+5. **Forecast** with a likely range and an alert level.
+6. **Explain:** reasons, and what if.
+7. **Write** `report.md` (about one page) and `log.json` in `results/auto/oil/`. The log has every step and decision: what, why, the numbers used, the time.
 
-**What changes:**
-- **Market description:** calm, normal or nervous, and volatility rising or falling. It replaces river level and rain.
-- **Reasons:** Shapley values on three groups of days: today, the rest of the week, older days. They match the three parts of HAR.
-- **What if:** the forecast if the price had fallen 5 % today. It replaces "20 mm more rain".
-- **Second opinion:** HAR and GARCH are always shown next to the forecast.
-- **Broken data:** a missing or impossible price is removed, not replaced by the last one, because that would look like a calm day. Confidence is lowered.
+- **Day of the forecast:** the last validation day with a known result, or a date we give: `python src/auto_agent.py oil 2018-11-20`. A day of the test period is refused, and the data are cut at the end of validation when they are loaded.
+- **Second run:** saved networks are loaded again if their settings are the same as in the card. Otherwise they are trained again.
 
-**High risk alert:**
-- **Limit:** 5-day volatility of 3.28 % per day or more, the 90th percentile of the training targets. It is our own limit. It gives 76 days in 23 episodes on validation, counting only the days we can forecast. The river's 99th percentile would give none. [checked]
-- **Levels:** *high risk* if the forecast is above the limit, *watch* if only the top of the range is above it.
-- **Horizon:** 5 days only. The river did the opposite, but one daily return is too noisy to say if an alert was right.
-- **Scores:** high-risk days caught, first days of an episode caught, and false alarms.
+### 7.2 The three cards
+
+| Field | Oil | DE214030 (Neukenroth) | DE215050 (Partenstein) |
+|---|---|---|---|
+| Loader | `oil_data.py` | `data.py` | same as DE214030 |
+| Target | variance of the next h days, %² | flow on day t+h, m³/s | same |
+| Shown as | its square root, % per day | m³/s | same |
+| Horizons | 1 and 5 trading days | 1 and 7 days | same |
+| Split | section 3 | 1970-10-01 to 1989, 1990-1999, 2000-2020 | same |
+| Forecast days | rule of section 3 | by target date, as in Week 2 | same |
+| Inputs | return and its size | rain, temperature, humidity, radiation, flow. Linear regression also has water level | same |
+| Models, simplest first | constant, 5-day average, 22-day average, HAR, GARCH, MLP, RNN, GRU, LSTM | persistence, climatology, linear regression, MLP, RNN, GRU, LSTM | same |
+| Network settings | windows 5, 10, 22; MSE or QLIKE; softplus | 7 days, MSE, fixed in Week 2 | same, not tuned again |
+| Loss per day | QLIKE | squared error | same |
+| Blocks for the interval | 16 quarters | 10 years | same |
+| Scores in the report | QLIKE, RMSE | NSE, KGE, RMSE | same |
+| Lowest forecast allowed | smallest 22-day variance of training | smallest 7-day mean flow of training | same |
+| Alert limit | 90th percentile of training, 5 days ahead: 3.28 % per day [checked] | 99th percentile, 1 day ahead: 18.5 m³/s [checked] | 99th percentile, 1 day ahead: 15.5 m³/s [checked] |
+| Reasons, by group | today, rest of the week, older days | the inputs | same |
+| What if | the price had fallen 5 % today | 20 mm more rain today | same |
+| Test period | once, after your yes | never, already used in Weeks 2 and 3 | once, after your yes |
+
+The card also has the words for the explanation: names of the series, inputs, levels and alert.
+
+### 7.3 Every model has the same two functions
+- `fit(data, card, horizon)` returns what was learned, in a dictionary. It learns from training only. The networks also read validation to stop early, as in Week 2.
+- `forecast(fitted, history)` returns one number. `history` stops at day t, so a model cannot see the future.
+- The model takes what it needs from the history: 22 days for HAR, 7 for a river network, everything since 2008 for GARCH, only the date for climatology.
+- **A network model is the mean of its 5 seeds.** The scores of each seed are also saved.
+
+### 7.4 Choice rule
+For each horizon separately:
+1. Find the model with the lowest average loss on validation: the *best*.
+2. Start from the simplest model and go up the list of the card.
+3. Keep the first model whose 95 % interval of (its loss minus the loss of the best) contains 0.
+
+The interval comes from 10,000 draws of whole blocks (quarters or years), as on day 2.
+
+- **It replaces decision 10.** HAR and GARCH can win, and so can the 22-day average.
+- **What we already knew:** the rule is written before any oil network is trained, but after the baseline scores of day 2. We also previewed the rule on validation on 2026-12-29, with the baselines and the 22-day average. The report must say both.
+- **Frozen:** since 2026-12-29, the rule and the order of the models do not change.
+- **The order matters:** on day 2, HAR and GARCH are not clearly different. HAR is before GARCH because it is a linear regression on 22 days, while GARCH keeps a hidden state since 2008. With the validation scores we have, the rule keeps HAR at 1 day but the 22-day average at 5 days (95 % interval of its loss minus the loss of GARCH, the best: -0.005 to +0.047). The networks are not in this comparison yet, so the final choice can change.
+- **Limit 1:** "contains 0" means *not clearly worse*, not *equally good*. With 16 quarters or 10 years, the intervals are wide, so the rule often prefers a simple model.
+- **Limit 2:** the networks use validation for early stopping and settings, so their validation score is slightly optimistic. The rule reduces this problem but does not remove it.
+
+### 7.5 Range, reasons, what if, alert: the same code for every model
+They only call `forecast(fitted, history)`, so they do not need to know the model.
+- **Likely range (goal 80 %):** take the 100 past forecasts closest in size whose result is already known, and look at observed / forecast. If sizes are equal, take the most recent. With fewer than 250 past forecasts, there is no range. At 1 day, the oil range will be very wide.
+- **Reasons:** Shapley values on the groups of the card. A group is replaced by neutral days, and the model forecasts again. For rivers, a neutral day is the training mean. For oil, a return of 0 would be a very calm day, so a neutral day is a move of average size, up one day and down the next.
+  - "Older days" means the whole history before the last 5 days, because GARCH reads it all.
+  - They are computed on the number we show. Then they add up exactly in % per day, which reasons in %² would not do after the square root.
+- **What if:** the card changes the history, and the model forecasts again.
+- **Simple models:** the constant and climatology ignore recent days, so all reasons are 0 and "what if" changes nothing. The report must say this, not hide it.
+- **Alert:** *high* if the forecast is at or above the limit, *watch* if only the top of the range is. The oil limit gives 76 days in 23 episodes on validation. [checked] The limits are ours, not official.
+- **Second opinion:** the forecasts of all the models are shown next to the chosen one.
+- **Broken data:** the card has one repair. Oil removes the day, because a filled price looks like a calm day. Rivers take the last good value, which was about as good as the Week 3 agent. The report says it and gives no range. A value never seen in training is kept and reported, because it can be a real crisis or flood.
+- **No "high, medium, low" confidence:** its limits were tuned on one river. The range and the list of problems replace it.
+
+### 7.6 How we know that it works
+- **Oil:** the baselines must give exactly the scores of day 2.
+- **DE214030, validation only:** the scores must be close to Week 2. Limits fixed now: 0.001 NSE for the baselines, 0.01 for the networks and the MLP.
+
+| Validation NSE, 7 days of inputs | h = 1 | h = 7 |
+|---|---|---|
+| Persistence | 0.765 | -0.209 |
+| Climatology | 0.073 | 0.073 |
+| Linear regression, with water level | 0.867 | 0.252 |
+| MLP | 0.920 | 0.270 |
+| RNN | 0.930 | 0.280 |
+| GRU | 0.934 | 0.279 |
+| LSTM | 0.930 | 0.281 |
+
+  Two traps: Week 2 gives the average score of 5 single networks, not the score of their mean, and it does not raise negative flows. So we compare seed by seed, before the lowest forecast is applied.
+- **DE215050, a new river:** it has 0 missing days in all three periods. [checked]
+  1. Commit the agent when oil and DE214030 work. DE215050 is not run before.
+  2. Add its card only, and run the command.
+  3. Count the lines changed since that commit in all the `auto_` files except `auto_cards.py`. **Goal: 0.** If it is not 0, report the real number and why.
+- **No special case:** a search for "oil", "river" and "DE2" in `auto_agent.py`, `auto_tools.py`, `auto_train.py` and `auto_final.py` must find nothing.
+- **No future data:** changing all values after day t must not change any forecast, for each card.
+
+### 7.7 Test period
+- `python src/auto_final.py oil val` is the rehearsal, `python src/auto_final.py oil test` is the single run. It scores all the models and the agent together. The choice made on validation does not change.
+- **It needs your explicit yes, once per series.** The script also asks to type the name of the series, and refuses if the results exist or if the card says "never".
+- A yes for oil is not a yes for DE215050.
 
 ## 8. Files
-New files only, in `src/`, with the prefix `oil_`. A subfolder would break the imports we use now.
-- `oil_config.py`: dates, horizons, window, seeds, folders
-- `oil_data.py`: download, gaps, returns, targets, windows, leakage checks
-- `oil_evaluate.py`: QLIKE, RMSE, intervals
-- `oil_baselines.py`: constant, 5-day average, HAR (two versions), GARCH
-- `oil_train.py`: networks, window and loss choice
-- `oil_agent.py`: tools and agent
-- `oil_final.py`: `val` for the rehearsal, `test` for the single run
-- `notebooks/04_oil_demo.ipynb`, results in `results/oil/`, networks in `checkpoints/oil/`
+Plain dictionaries and short functions, no framework. New files only, in `src/`. A subfolder would break the imports we use now.
 
-**River protection:** no river file in `src/`, `results/` or `checkpoints/` is edited. The separate checkpoint folder matters: the river agent loads every `*_h1_*` network it finds in `checkpoints/`. At the end, `git diff` must show no change in river code and results.
+**Kept:** `oil_config.py`, `oil_data.py`, `oil_evaluate.py`, and `oil_baselines.py` with one more baseline, the 22-day average.
+
+**New, general.** They replace `oil_train.py`, `oil_agent.py` and `oil_final.py`, which were never written:
+- `auto_cards.py`: the three cards, the only file that names a series
+- `auto_models.py`: `fit` and `forecast` for every model. HAR and GARCH come from `oil_baselines.py`
+- `auto_train.py`: one training loop, with the loss as an input, and the window and loss choice
+- `auto_tools.py`: data check, choice rule, range, reasons, what if, alert
+- `auto_agent.py`: the command, the report and the log
+- `auto_final.py`: rehearsal and single test run
+- `notebooks/04_auto_demo.ipynb`
+
+**Folders:** `results/auto/<series>/` and `checkpoints/auto/<series>/`. The baseline files of day 2 stay in `results/oil/`.
+
+**River protection:** the code and results of Weeks 2 and 3 stay unchanged. We import `data.py`, `models.py` and `evaluate.py`, and never edit them. The separate checkpoint folder matters: the river agent loads every `*_h1_*` network it finds in `checkpoints/`. At the end, `git diff 8c6a23b` must show no change in `src/` outside `oil_` and `auto_` files, and none in `results/` outside `oil/` and `auto/`.
 
 ## 9. Lessons from the river
-- **Simple baselines first.** The MLP came late and showed that memory adds little. Here HAR, GARCH and the MLP come before any conclusion.
-- **Fair comparison for the agent.** Its small gain came from averaging, so we also compare it with the plain mean of the networks and with the best baseline. With broken data, the plain models get the same simple repair from the start.
-- **Fair alerts.** The watch level caught more floods, but with more false alarms. We tune every method on validation to the same number of false alarms, then compare what it catches.
-- **Look at the hard days.** The river range held 81 % of the time, but 49 % when the flow rose fast. We report range and errors separately when volatility jumps.
-- **Test period used once.** For the river there were two runs, models then agent. Here there is one run for both, refused if results exist.
+- **Simple baselines first.** The MLP came late and showed that memory adds little. Here every simple model is a candidate, and wins if the networks are not clearly better.
+- **Fair comparison for the agent.** Its small gain came from averaging. Here the agent uses one of the models of the table, so it cannot be more accurate than that model. What it adds is the automatic work, the choice, the range and the explanation.
+- **Fair alerts.** The watch level caught more floods, but with more false alarms. We always report both: high-risk days caught, first days of an episode caught, false alarms.
+- **Look at the hard days.** The river range held 81 % of the time, but 49 % when the flow rose fast. We report range and errors separately when the target jumps.
+- **Test period used once.** For the river there were two runs, models then agent. Here there is one run for both.
 - **Reports from scripts.** Every number in the report must come from a saved file.
 
-## 10. One week
-- **Day 1:** data, target, split, leakage checks. Update `CLAUDE.md` with the oil rules.
-- **Day 2:** scores and the baselines on validation.
-- **Day 3:** networks and MLP, window and loss chosen on validation, then written down.
-- **Day 4:** agent and its alert, on validation.
-- **Day 5:** full rehearsal on validation. Then, only after your yes, the single test run.
-- **Day 6:** demo notebook, notes and limitations.
-- **Day 7:** report, slides, practice, and time for problems.
+## 10. Schedule, to about 12 January 2027
+Days 1 and 2 are done (data, scores, oil baselines). The dates below are the latest ones: a step can start as soon as the one before is checked.
 
-**If we are late, cut in this order:** broken data test, similar periods, what if, QLIKE loss (for the networks and HAR together, to stay fair). Never cut the baselines, the leakage checks or the rehearsal.
+| Latest date | Step | Done when |
+|---|---|---|
+| 30 Dec | Update `CLAUDE.md` with the new rules. 22-day average. Cards for oil and DE214030. `fit` and `forecast` for the baselines | Oil scores equal day 2, river baselines equal Week 2 |
+| 31 Dec | Training loop. DE214030 networks first, then the oil networks with window and loss | DE214030 is within 0.01 NSE of Week 2. Oil settings written down |
+| 3 Jan | Choice rule, range, reasons, what if, alert, report and log | The command works for oil and DE214030. Then commit the agent |
+| 4 Jan | Card of DE215050 | Lines changed in the agent counted |
+| 5 Jan | Rehearsal of the final run on validation | Report and log read by both of us |
+| 6 Jan | Oil test run, after your yes. DE215050 test run, after a second yes | Results saved, once |
+| 7 Jan | Demo notebook, notes, limitations | It runs from top to bottom |
+| 10 Jan | Report and slides | Every number comes from a saved file |
+| 11 Jan | Practice, and time for problems | |
 
-**Not this week:** other markets, news, intraday prices, trading strategies, LLM.
+**Number of trainings:** 160 for oil, 40 for each river (4 networks, 2 horizons, 5 seeds). That is 240, as in step 2.5. In the Week 2 rehearsal, one training took 4 to 11 seconds on average, so computing time is not the risk.
 
-## 11. Decisions, taken on 2026-12-29
-1. **Topic.** Brent volatility. Ask Dr. Bouchemha to confirm it as the finance extension.
+**If we are late, cut in this order:**
+1. What if
+2. Test run of DE215050 (keep its validation run)
+3. Demo notebook (the command is already a demo)
+4. Repair of broken data (keep the check, and stop if data are broken)
+5. QLIKE loss, for the networks and HAR together, to stay fair
+
+**Never cut:** the simple models, the leakage checks, the comparison with Week 2, DE215050 on validation, the rehearsal, the log.
+
+**Not in this version:** LLM, similar periods of the past, other markets, news, intraday prices, trading strategies.
+
+## 11. What the agent cannot do
+- **Write its own card.** A person chooses the target, the loss, the order of the models, the alert limit and the "what if". The automatic part starts after the card.
+- **Accept any data.** It needs one value per day, a long history and few gaps. Hourly data or several series together would need new code. A file with another format needs a new loader in its card.
+- **Prove that it is general.** We test three series of two kinds. DE215050 has the same file format as DE214030, so 0 changed lines there is the easy test. The harder one is oil and rivers with the same code.
+- **Invent a model or an input.** It only chooses from the list of the card. If all the models are bad, it still gives the least bad one, so the report always shows the gain over the simplest model.
+- **Know the future causes.** It has no weather forecast and no news. On the river, no model forecasts floods 7 days ahead.
+- **Promise the range every day.** The goal of 80 % is an average. It will be wrong more often when things change suddenly.
+- **Give causes.** The reasons say what the model uses, not why the river or the price moves.
+- **Learn from new data.** Everything is fixed after training. It does not notice by itself that the market or the river has changed.
+- **Talk.** The explanation uses fixed sentences filled with numbers. There is no LLM, and the decisions follow rules that we wrote.
+- **Replace an expert.** It gives no investment advice and no official flood warning.
+
+## 12. Decisions, taken on 2026-12-29
+1. **Topic.** Brent volatility, with one general agent. Ask Dr. Bouchemha to confirm both, and the exact deadline.
 2. **Dates.** Train 2008-2015, validation 2016-2019, test 2020-01-01 to 2026-09-30.
-3. **First baseline.** The average of the last 5 days, called "5-day average".
+3. **First baseline.** The average of the last 5 days, called "5-day average". The 22-day average is added to it.
 4. **RMSE.** On the variance, with QLIKE as the main score. Volatility only in the text and plots.
 5. **Loss.** MSE and QLIKE, for the networks and for HAR, chosen on validation. GARCH is fitted with a loss very close to QLIKE, so this is fairer to the others.
 6. **Window and loss.** Chosen separately for each horizon.
-7. **Networks and MLP.** Softplus output, target divided by its training mean.
+7. **Networks and MLP.** Softplus output, target divided by its training mean. For oil only: the rivers keep the Week 2 settings.
 8. **GARCH.** The `arch` package (it adds 6 packages).
 9. **High risk limit.** 90th percentile of training. The 95th leaves 5 episodes on validation, too few to judge.
-10. **Model of the agent.** The mean of the networks if it is at least as good as HAR on validation QLIKE, otherwise HAR. Both read at most the same 22 days, so the same tools work. If GARCH is best, show it and say so.
+10. **Model of the agent.** Replaced on 2026-12-29 by the choice rule of section 7.4: best validation score, but a simpler model is kept if the 95 % interval of the difference contains 0.
+11. **General agent.** One card per series, no special case in the agent, files with the prefix `auto_`.
+12. **Test periods.** Oil and DE215050: once each, after your explicit yes. DE214030: never again.
 
 **References:** Bollerslev (1986) for GARCH; Corsi (2009) for HAR; Patton (2011), *Volatility forecast comparison using imperfect volatility proxies*, for the scores.
