@@ -1,0 +1,7 @@
+Horizon,Days,Count,Inside range %,Above range %
+1,all days,3280,80.60975609756098,10.24390243902439
+1,flow rises over 5 from today to the target day,37,48.64864864864865,51.35135135135135
+1,flow already rose over 5 since yesterday,37,83.78378378378379,13.513513513513514
+7,all days,3280,78.6890243902439,11.585365853658537
+7,flow rises over 5 from today to the target day,156,23.076923076923077,76.92307692307693
+7,flow already rose over 5 since yesterday,39,79.48717948717949,12.82051282051282

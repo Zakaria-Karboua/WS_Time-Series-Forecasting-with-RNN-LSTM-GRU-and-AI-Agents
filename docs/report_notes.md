@@ -257,6 +257,8 @@ Agent on validation, rules tuned on 1991-1994 and checked on 1995-1999 (1990 has
 | GRU, plain call (mean of 5) | 55.6 | 15 | 18 |
 | Persistence | 40 | 32 | 0, by definition |
 
+The plain GRU has no repair at all. Section 8c compares with a simple repair, which is about as good as the agent.
+
 | Broken data, h = 1 (200 random days) | Agent RMSE | GRU, plain call |
 |---|---|---|
 | Rain missing today | 0.830 | no answer |
@@ -273,11 +275,85 @@ Agent on validation, rules tuned on 1991-1994 and checked on 1995-1999 (1990 has
 - Largest flood, 2002-01-28 (54.0 m³/s): forecast 52.7, range 42.8 to 70.1, WARNING.
 - Time: 32 ms per forecast against 2 ms.
 
-## 8. Extension (Week 4)
+## 8. Extra checks (validation only)
+[ours, `python src/extra_checks.py`, 1990-1999, 5 seeds, 2026-12-29. No test data used, no setting changed.]
+
+### a and b. MLP, and MLP with perfect weather
+MLP: one hidden layer of 64 units, same inputs, same training days, same early stopping as the networks. RMSE in m³/s, mean ± standard deviation.
+
+| Model | Days | NSE, h=1 | RMSE, h=1 | NSE, h=7 | RMSE, h=7 |
+|---|---|---|---|---|---|
+| Linear regression | 7 | 0.867 | 1.509 | 0.252 | 3.585 |
+| RNN | 7 | 0.930 ± 0.002 | 1.094 ± 0.014 | 0.280 ± 0.004 | 3.516 ± 0.010 |
+| LSTM | 7 | 0.930 ± 0.002 | 1.098 ± 0.017 | 0.281 ± 0.001 | 3.514 ± 0.003 |
+| GRU | 7 | 0.934 ± 0.001 | 1.064 ± 0.009 | 0.279 ± 0.003 | 3.521 ± 0.008 |
+| MLP | 1 | 0.918 ± 0.001 | 1.184 ± 0.009 | 0.265 ± 0.000 | 3.554 ± 0.001 |
+| MLP | 3 | 0.924 ± 0.001 | 1.140 ± 0.010 | 0.275 ± 0.001 | 3.528 ± 0.002 |
+| MLP | 7 | 0.920 ± 0.001 | 1.170 ± 0.005 | 0.270 ± 0.003 | 3.542 ± 0.008 |
+| *MLP + perfect weather, upper bound, not a real forecast* | 1 | 0.924 ± 0.001 | 1.141 ± 0.007 | 0.800 ± 0.004 | 1.854 ± 0.017 |
+| *MLP + perfect weather, upper bound, not a real forecast* | 3 | 0.936 ± 0.003 | 1.046 ± 0.025 | 0.810 ± 0.004 | 1.804 ± 0.019 |
+| *MLP + perfect weather, upper bound, not a real forecast* | 7 | 0.932 ± 0.002 | 1.081 ± 0.012 | 0.819 ± 0.004 | 1.764 ± 0.020 |
+
+- The best simple MLP (3 days) is close to the networks: NSE 0.924 against 0.930 to 0.934 at h = 1, and 0.275 against 0.279 to 0.281 at h = 7.
+- So most of the gain over linear regression comes from being non-linear. Memory adds a small part: RMSE 7 % lower for the GRU than for the MLP at h = 1, and less than 1 % at h = 7.
+- Perfect weather adds the observed rain, temperature, humidity and radiation of days t+1 to t+h. At h = 7, NSE goes from about 0.27 to 0.80-0.82 and RMSE is halved. At h = 1 it helps little (0.924 to 0.936 with 3 days).
+- The limit at 7 days is therefore mainly the unknown weather, not the type of network. This is an upper bound: a real weather forecast has errors, so the real gain would be smaller.
+
+### c. Broken data, 1 day ahead, all 3,652 days and 50 flood days
+"GRU + last good value" replaces the broken value by the last good one. GRU lines are the mean of the 5 GRUs. A flood is caught when the forecast is 18.5 m³/s or more. RMSE in m³/s.
+
+| Data | Method | Answers % | RMSE, all days | RMSE, flood days | Floods caught, of 50 | False alarms |
+|---|---|---|---|---|---|---|
+| good | Agent | 100 | 1.05 | 7.50 | 39.0 | 6.0 |
+| good | GRU, plain call | 100 | 1.06 | 7.42 | 39.8 | 6.2 |
+| rain missing today | Agent | 100 | 1.75 | 13.37 | 20.0 | 4.0 |
+| rain missing today | GRU, plain call | 0 | - | - | - | - |
+| rain missing today | GRU + last good value | 100 | 1.98 | 14.28 | 32.6 | 14.2 |
+| flow missing today | Agent | 100 | 2.21 | 14.49 | 20.0 | 22.0 |
+| flow missing today | GRU, plain call | 0 | - | - | - | - |
+| flow missing today | GRU + last good value | 100 | 2.17 | 14.02 | 21.2 | 19.6 |
+| flow sensor at -5 | Agent | 100 | 2.21 | 14.49 | 20.0 | 22.0 |
+| flow sensor at -5 | GRU, plain call | 100 | 8.86 | 33.48 | 0.0 | 0.0 |
+| flow sensor at -5 | GRU + last good value | 100 | 2.17 | 14.02 | 21.2 | 19.6 |
+| temperature sensor at 99 | Agent | 100 | 1.12 | 8.05 | 38.0 | 8.0 |
+| temperature sensor at 99 | GRU, plain call | 100 | 6.42 | 13.51 | 45.8 | 189.6 |
+| temperature sensor at 99 | GRU + last good value | 100 | 1.14 | 8.07 | 38.8 | 8.4 |
+| flow missing all week | Agent | 100 | 3.99 | 25.45 | 0.0 | 0.0 |
+| flow missing all week | GRU, plain call | 0 | - | - | - | - |
+| flow missing all week | GRU + last good value | 100 | 4.07 | 20.55 | 8.6 | 42.8 |
+
+- The very simple repair is about as good as the agent. The large advantage in section 7 is over a GRU with no repair at all, so it should not be presented as a strength of the agent's reasoning.
+- Rain missing: the agent has a lower RMSE (1.75 against 1.98) but catches fewer floods (20 against 32.6), with fewer false alarms (4 against 14.2).
+- Flow missing all week: the agent uses the usual flow of the date and catches no flood. The simple repair catches 8.6 of 50, with 42.8 false alarms.
+- The agent was not changed after seeing this, because its test benchmark is already done.
+
+### d. Likely range when the flow rises fast (1991-1999, goal 80 % inside)
+
+| Days | h | Count | Inside % | Above % |
+|---|---|---|---|---|
+| All days | 1 | 3,280 | 80.6 | 10.2 |
+| Flow rises over 5 m³/s from today to the target day | 1 | 37 | 48.6 | 51.4 |
+| Flow already rose over 5 m³/s since yesterday | 1 | 37 | 83.8 | 13.5 |
+| All days | 7 | 3,280 | 78.7 | 11.6 |
+| Flow rises over 5 m³/s from today to the target day | 7 | 156 | 23.1 | 76.9 |
+| Flow already rose over 5 m³/s since yesterday | 7 | 39 | 79.5 | 12.8 |
+
+- The 80 % is true on average, not on the days that matter most. When the flow is about to rise fast, the range holds about half the time at h = 1 and a quarter of the time at h = 7, and every miss is too low.
+- These days are chosen by their result, so some loss is expected for any method. When the rise has already started, the range works normally.
+
+## 9. Extension (Week 4)
 - Finance or 5G: not decided.
 
-## 9. Limitations
-- One easy catchment; daily data miss flash floods; no future weather for t+7; selection used test-period scores.
+## 10. Limitations
+- **One river.** One easy catchment, chosen with a score from the test period. The conclusions may not hold elsewhere.
+- **No future weather.** The models do not know the rain after day t. With perfect weather, NSE at h = 7 goes from about 0.27 to 0.82 on validation, so this is the main limit at 7 days.
+- **Small value of memory.** A simple MLP is close to RNN, LSTM and GRU. The study does not show a clear benefit of recurrent networks on this river.
+- **Likely range.** It holds about 80 % of the time on average, but only 49 % (h = 1) and 23 % (h = 7) of the time when the flow rises over 5 m³/s, always too low.
+- **Broken data.** The agent is much better than a GRU with no repair, but not better than a GRU with a one-line repair. The faults are artificial, one input at a time.
+- **Floods.** Few flood days (50 in 1990-1999, 72 in 2000-2020). The limit of 18.5 m³/s is ours, not official. Daily data miss flash floods.
+- **Reasons.** They describe what the networks use, not physical causes.
+- **Validation scores are optimistic** for the networks and the MLP: early stopping and settings used the same years.
+- **The test period has been used once** for the models and once for the agent. The extra checks have no test score.
 
 ## Log
 - 2026-12-24: Week 1 reviewed; work plan and notes created.
@@ -293,3 +369,5 @@ Agent on validation, rules tuned on 1991-1994 and checked on 1995-1999 (1990 has
 - 2026-12-29: Step 3.3: `src/explain.py` written; the agent's reasons changed to Shapley values and checked on validation.
 - 2026-12-29: Step 3.4: `src/benchmark.py` written and rehearsed on validation. The agent has not been run on the test period.
 - 2026-12-29: Step 3.4 done: the agent benchmark was run once on 2000-2020, with the code unchanged since the rehearsal.
+- 2026-12-29: Shared settings moved to `src/config.py`; validation scores unchanged.
+- 2026-12-29: `src/extra_checks.py` written and run on validation: MLP, perfect weather, broken data with a simple repair, range when the flow rises. Limitations rewritten.

@@ -58,7 +58,11 @@ def train(cell, train_data, val_data, seed):
     """Train one network. Return its best version and its learning curve."""
     torch.manual_seed(seed)
     input_count = train_data[0].shape[2]
-    model = Forecaster(cell, input_count).to(DEVICE)
+    return fit(Forecaster(cell, input_count).to(DEVICE), train_data, val_data)
+
+
+def fit(model, train_data, val_data):
+    """Training loop with early stopping, the same for every model."""
     optimizer = torch.optim.Adam(model.parameters(), lr=LEARNING_RATE)
     X_val, y_val = val_data
 

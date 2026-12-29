@@ -42,6 +42,7 @@ python src/final_test.py val
 | 9 | `python src/agent.py 1995-01-25` | Forecast, likely range, flood alert and reasons for one day of 1990 to 1999 |
 | 10 | `python src/explain.py` | Checks that the reasons given by the agent are true (30 seconds) |
 | 11 | `python src/benchmark.py val` | Compares the agent with a plain GRU and persistence on validation (1 minute) |
+| 12 | `python src/extra_checks.py` | MLP, perfect weather, simple repair of broken data, likely range when the flow rises. Validation only (7 minutes) |
 
 ### Test period: already used, do not run again
 

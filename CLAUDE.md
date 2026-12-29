@@ -9,7 +9,7 @@ Read `docs/work_plan.md` and `docs/report_notes.md` at the start of a session, i
 
 ## Code style
 - Simple, readable Python: short functions, clear names, settings at the top.
-- One job per file in `src/`: data, baselines, models, train, evaluate.
+- One job per file in `src/`: data, baselines, models, train, evaluate. Shared settings are in `src/config.py`.
 - Explain a new idea in this order: intuition, math, code.
 
 ## Rules for the experiments

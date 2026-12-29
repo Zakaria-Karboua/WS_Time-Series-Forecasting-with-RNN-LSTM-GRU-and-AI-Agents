@@ -1,4 +1,4 @@
-"""One network class that can be an RNN, an LSTM or a GRU."""
+"""One network class that can be an RNN, an LSTM or a GRU, and a simple MLP."""
 import torch
 from torch import nn
 
@@ -21,6 +21,18 @@ class Forecaster(nn.Module):
         memory, _ = self.recurrent(windows)  # (batch, days, hidden_size)
         last_memory = memory[:, -1]  # memory after the last day, t
         return self.output(last_memory).squeeze(1)  # one value per window
+
+
+class MLP(nn.Module):
+    """No memory: all the inputs enter at once, through one hidden layer."""
+
+    def __init__(self, input_count, hidden_size=HIDDEN_SIZE):
+        super().__init__()
+        self.layers = nn.Sequential(
+            nn.Linear(input_count, hidden_size), nn.ReLU(), nn.Linear(hidden_size, 1))
+
+    def forward(self, inputs):
+        return self.layers(inputs).squeeze(1)
 
 
 def count_parameters(model):
