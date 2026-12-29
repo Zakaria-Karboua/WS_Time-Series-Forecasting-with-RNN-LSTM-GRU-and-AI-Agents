@@ -358,7 +358,26 @@ Flows in m³/s.
 - New weakness found while preparing the demo: with very heavy rain, more rain no longer raises the forecast (1994-04-12: 72 mm, then 20 mm more gives 23.7 instead of 24.2). The training years have one day with 60 mm or more. [scratch check, 3,652 validation days: 20 mm more lowers the forecast on 11 days]
 
 ## 10. Extension (Week 4)
-- Finance or 5G: not decided.
+- Decided on 2026-12-29: finance, Brent oil volatility 1 and 5 trading days ahead. Plan: `docs/week4_plan.md`.
+
+### Day 1: data, target and split
+[ours, `python src/oil_data.py`, 2026-12-29. Counts only: no volatility of the test period was printed.]
+
+Source: U.S. Energy Information Administration, Europe Brent Spot Price FOB, file released on 2026-12-23, downloaded on 2026-12-29. `data/brent.csv` stops at 2026-09-30, SHA-256 `e9aff56c70d3c9aa07899e6de42ecac7c77e3f0650cd0d1295ed6427fabe39da`.
+
+| | Train | Validation | Test |
+|---|---|---|---|
+| Period | 2008-2015 | 2016-2019 | 2020-01-01 to 2026-09-30 |
+| Prices | 2,014 | 1,020 | 1,707 |
+| Empty weekdays, removed | 74 | 23 | 54 |
+| Returns | 2,014 | 1,020 | 1,707 |
+| Windows, 1 day ahead | 1,992 | 998 | 1,685 |
+| Windows, 5 days ahead | 1,988 | 994 | 1,681 |
+
+- No return is in two splits, and each split gives the same windows when all other returns are erased.
+- Changing all prices after day t changes 0 of 4,675 input windows, and all 4,675 targets.
+- One 5-day target by hand (2012-03-01): 1.268961 %², the same as the code. Volatility 1.126 % per day.
+- FRED has the same 9,157 prices, but its terms forbid machine learning, so we use EIA. [scratch comparison of the two files]
 
 ## 11. Limitations
 - **One river.** One easy catchment, chosen with a score from the test period. The conclusions may not hold elsewhere.
@@ -391,3 +410,4 @@ Flows in m³/s.
 - 2026-12-29: Step 3.5 done: `notebooks/03_agent_demo.ipynb` written and run from top to bottom without errors, on validation days only. It takes about 6 seconds, or 22 seconds the first time. Week 3 is finished.
 - 2026-12-29: Week 2 and Week 3 reports added in `reports/week2/` and `reports/week3/`.
 - 2026-12-29: `src/report_checks.py` written. It reads saved forecasts only and reproduces the intervals, the first flood days and the 15 flood starts. Differences found with the first version of the reports, now corrected there: Week 2 gave 0.040 instead of 0.041 (GRU, h = 7) and said that no order between the networks is clear, but LSTM is better than RNN at h = 7; Week 3 gave "1 of 43" flood days at 7 days, a number from an early version of the agent (now 0 with the forecast, 4 with the top of the range).
+- 2026-12-29: Week 4, day 1: `src/oil_config.py` and `src/oil_data.py` written and checked. No baseline, no network and no score yet.
