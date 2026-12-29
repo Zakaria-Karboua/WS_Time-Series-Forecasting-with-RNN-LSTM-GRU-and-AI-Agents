@@ -1,0 +1,195 @@
+\documentclass[10pt,a4paper]{article}
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage{mathptmx}
+\usepackage{amsmath,textcomp}
+\usepackage[a4paper,margin=1.9cm,bottom=2.2cm]{geometry}
+\usepackage{graphicx,booktabs,tabularx,array,enumitem,microtype}
+\usepackage[table]{xcolor}
+\usepackage{titlesec,fancyhdr,caption,float}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta,positioning}
+\definecolor{navy}{RGB}{31,56,100}
+\definecolor{pale}{RGB}{236,238,244}
+\usepackage[colorlinks=true,linkcolor=navy,citecolor=navy,urlcolor=navy]{hyperref}
+\graphicspath{{figures/}}
+\newcommand{\repo}{\href{https://github.com/Zakaria-Karboua/WS_Time-Series-Forecasting-with-RNN-LSTM-GRU-and-AI-Agents}{our GitHub repository}}
+\titleformat{\section}{\color{navy}\large\bfseries}{\thesection.}{0.5em}{}
+\titlespacing*{\section}{0pt}{11pt plus 2pt}{4pt}
+\setlength{\parindent}{0pt}\setlength{\parskip}{5pt}
+\setlist{nosep,leftmargin=1.3em}
+\captionsetup{font=small,skip=5pt}
+\renewcommand{\arraystretch}{1.12}
+\newcommand{\head}[1]{\textcolor{white}{\textbf{#1}}}
+\newcommand{\headrow}{\rowcolor{navy}}
+\newcommand{\pms}[1]{\,{\footnotesize$\pm$\,#1}}
+\newcommand{\cumec}{m\textsuperscript{3}/s}
+\pagestyle{fancy}\fancyhf{}\renewcommand{\headrulewidth}{0pt}
+\fancyfoot[R]{\small Page \thepage}
+\newcommand{\reporttitle}[3]{%
+\begin{center}
+{\color{navy}\LARGE\bfseries #1\par}\vspace{3pt}
+{\large #2\par}\vspace{4pt}
+{\small Workshop -- Project: Time Series Forecasting with RNN, LSTM, GRU and AI Agents\\
+#3 $\cdot$ Academic year 2026--2027 $\cdot$ Level 5SESA / 5MS\\ National Higher School of Mathematics\par}
+\end{center}
+{\small\textbf{Students:} Kada Yakoub and Karboua Zakaria\hfill\textbf{Date:} 29 December 2026}\par\vspace{2pt}\hrule\vspace{4pt}}
+\fancyfoot[L]{\small Week 2 -- RNN, LSTM and GRU on CAMELS-DE}
+\begin{document}
+\reporttitle{RNN, LSTM and GRU for River Discharge Forecasting}{PyTorch implementation and results on CAMELS-DE}{Week 2}
+
+\section{Introduction}
+In Week 1 we reviewed the paper of Waqas and Humphries \cite{waqas} and chose a station. In Week 2 we train an RNN, an LSTM and a GRU in PyTorch and compare them fairly. The goal is to forecast the daily discharge of the river Ha\ss lach at Neukenroth, 1 day and 7 days ahead, without using any future data.
+
+\textbf{Main results on the test period (2000--2020):}
+\begin{itemize}
+\item \textbf{One day ahead}, the three networks are accurate (NSE 0.940 to 0.945) and clearly better than linear regression (0.901).
+\item \textbf{Seven days ahead}, all models are weak (NSE at most 0.313). The main reason is that the future rain is unknown.
+\item \textbf{The three networks are almost equal.} On this river, long memory brings very little.
+\end{itemize}
+
+\section{Data and rules against leakage}
+We use station DE214030 of CAMELS-DE \cite{loritz} from 1 October 1970 to 31 December 2020. We counted the missing days exactly: there are none in these 18,355 days, for any of our six inputs (rain, temperature, humidity, radiation, past discharge and water level). The discharge has a median of 1.17~\cumec{} and a maximum of 68.10~\cumec.
+
+A window of the last $L$ days $\mathbf{x}_{t-L+1},\dots,\mathbf{x}_t$ gives the forecast $\hat Q_{t+h}$, with $h=1$ or $h=7$. To avoid leakage:
+\begin{itemize}
+\item The data are split by time, and each window belongs to the split of its \textbf{target date}.
+\item The scaling (mean and standard deviation) is computed on the training period only.
+\item The inputs stop at day $t$. No future weather is used.
+\item All choices are made on validation. The networks were scored on the test period \textbf{once}, at the end.
+\end{itemize}
+
+\begin{center}\small
+\begin{tabular}{llr}
+\toprule\headrow\head{Split}&\head{Target dates}&\head{Days}\\\midrule
+Training&1 Oct 1970 -- 31 Dec 1989&7,032\\
+Validation&1 Jan 1990 -- 31 Dec 1999&3,652\\
+Test&1 Jan 2000 -- 31 Dec 2020&7,671\\\bottomrule
+\end{tabular}
+\end{center}
+
+\section{Models and training}
+\textbf{Baselines.} A network is only useful if it beats simple methods. We use three: \emph{persistence} ($\hat Q_{t+h}=Q_t$), \emph{climatology} (mean of the same calendar day in the training years) and \emph{linear regression} on the whole window.
+
+\textbf{Networks.} One PyTorch class builds the three models, and only the recurrent layer changes (\texttt{nn.RNN}, \texttt{nn.LSTM} or \texttt{nn.GRU}). The last hidden state goes into one linear layer that gives one number. We train one model per horizon, with the same settings for all:
+
+\begin{center}\small
+\begin{tabularx}{\textwidth}{lX}
+\toprule\headrow\head{Item}&\head{Our choice}\\\midrule
+Architecture&1 recurrent layer, hidden size 64, one linear output\\
+Training&Adam, learning rate 0.001, batch size 256, MSE loss on the scaled discharge\\
+Exploding gradients&Gradient clipping at norm 1.0\\
+Overfitting&Early stopping: at most 200 epochs, stop after 15 epochs without a better validation loss, keep the best epoch\\
+Randomness&5 seeds per model; we report mean $\pm$ standard deviation\\\bottomrule
+\end{tabularx}
+\end{center}
+
+\textbf{Scores.} RMSE is the typical error in \cumec. NSE compares the model with always forecasting the mean (1 is perfect, 0 is no better than the mean). KGE checks correlation, spread and bias. We also measure the error on the highest day of each year. All scores are computed after undoing the scaling.
+
+\section{Choosing the window and the inputs}
+We compared 8 settings on validation: windows of 7, 30, 90 and 365 days, with and without water level (240 trainings). The rule was written before the runs: take the best mean NSE over the three networks and the two horizons, and prefer the simpler setting when the gap is within the seed noise.
+
+\begin{center}\small
+\begin{tabular}{lcccc}
+\toprule\headrow\head{Validation NSE, mean of the 3 networks}&\head{7 days}&\head{30 days}&\head{90 days}&\head{365 days}\\\midrule
+Without water level, $h=1$&0.931&0.937&0.938&0.938\\
+Without water level, $h=7$&0.280&0.273&0.271&0.271\\
+Mean of both horizons, without water level&\textbf{0.6058}&0.6050&0.6046&0.6042\\
+Mean of both horizons, with water level&0.6016&0.6033&0.6027&0.6030\\\bottomrule
+\end{tabular}
+\end{center}
+
+We kept \textbf{7 days without water level} for the networks. The settings are very close, and the two horizons do not agree: a longer window is slightly better at $h=1$ and slightly worse at $h=7$. Linear regression had the same 8 settings; its best is 7 days with water level.
+
+\section{Learning curves}
+\begin{figure}[H]\centering
+\includegraphics[width=0.86\textwidth]{learning_curves.png}
+\caption{Learning curves of the first experiments (30-day window, with water level, 5 seeds). The dots show the epoch that was kept.}\label{fig:curves}
+\end{figure}
+
+One day ahead, both losses fall and then become flat: training is stable. Seven days ahead, the LSTM and the GRU overfit after 4 to 10 epochs: the training loss keeps falling while the validation loss rises. The validation loss also stays high (about 0.8), which means that the inputs contain little information about the discharge one week later.
+
+\section{Test results}
+Table~\ref{tab:test} gives the final scores. One day ahead the networks are first on every score. Seven days ahead they have the best NSE and RMSE; persistence has the best KGE, but its negative NSE shows that it is worse than always forecasting the mean.
+
+\begin{table}[H]\centering\small
+\caption{Test scores, 2000--2020, 7,671 days. Networks: mean $\pm$ standard deviation over 5 seeds. Time is the training time on a laptop GPU (RTX 4050).}\label{tab:test}
+\begin{tabular}{llllrrr}
+\toprule\headrow\head{Model}&\head{NSE}&\head{KGE}&\head{RMSE (\cumec)}&\head{Peak error}&\head{Time (s)}&\head{Parameters}\\\midrule
+\multicolumn{7}{l}{\textbf{1 day ahead}}\\
+Persistence&0.819&0.909&1.617&35\,\%&--&--\\
+Climatology&0.133&0.190&3.538&83\,\%&--&--\\
+Linear regression&0.901&0.938&1.198&22\,\%&--&43\\
+RNN&0.940\pms{0.003}&0.960\pms{0.005}&0.927\pms{0.022}&14\,\%&7.3&4,609\\
+LSTM&0.943\pms{0.002}&0.958\pms{0.005}&0.906\pms{0.013}&15\,\%&5.3&18,241\\
+GRU&\textbf{0.945}\pms{0.001}&\textbf{0.967}\pms{0.004}&\textbf{0.893}\pms{0.009}&15\,\%&6.1&13,697\\\midrule
+\multicolumn{7}{l}{\textbf{7 days ahead}}\\
+Persistence&$-0.135$&\textbf{0.432}&4.048&79\,\%&--&--\\
+Climatology&0.133&0.190&3.538&83\,\%&--&--\\
+Linear regression&0.288&0.367&3.206&81\,\%&--&43\\
+RNN&0.301\pms{0.007}&0.384\pms{0.015}&3.176\pms{0.017}&80\,\%&3.7&4,609\\
+LSTM&\textbf{0.313}\pms{0.007}&0.395\pms{0.009}&\textbf{3.149}\pms{0.015}&80\,\%&3.0&18,241\\
+GRU&0.310\pms{0.005}&0.404\pms{0.007}&3.157\pms{0.011}&80\,\%&3.1&13,697\\\bottomrule
+\end{tabular}
+\end{table}
+
+\textbf{Are the gains real?} The seeds only measure the randomness of training. To measure the effect of the years, we resampled whole test years 5,000 times. The 95\,\% interval of the NSE gain of the GRU over linear regression is 0.030 to 0.059 at $h=1$ and 0.005 to 0.041 at $h=7$. For the RNN at $h=7$ the interval contains zero, so that gain is not clear. The order between the three networks is not clear either, with one exception: at $h=7$ the LSTM is slightly better than the RNN (gain 0.012, interval 0.002 to 0.021).
+
+\textbf{Floods.} One day ahead, the yearly peaks are missed by about 15\,\%. Seven days ahead, they are missed by about 80\,\%: \emph{no model forecasts floods one week ahead} (Figure~\ref{fig:scatter}). The largest test flood (54.0~\cumec{} on 28 January 2002) is well forecast one day ahead, but the fast rise of the day before is not: 46.2~\cumec{} was observed and the networks gave 23 to 25 (Figure~\ref{fig:flood}).
+
+\begin{figure}[H]\centering
+\includegraphics[width=0.6\textwidth]{observed_vs_forecast.png}
+\caption{Forecast against observation on the test period (GRU, seed 0). A perfect forecast lies on the dashed line.}\label{fig:scatter}
+\end{figure}
+\begin{figure}[H]\centering
+\includegraphics[width=0.82\textwidth]{largest_flood.png}
+\caption{The largest flood of the test period. Seven days ahead, the forecast stays low and reacts too late.}\label{fig:flood}
+\end{figure}
+
+\section{What explains these results?}
+We made two extra checks, on \textbf{validation only}, with an MLP: a small network with 64 hidden units and no recurrence (Table~\ref{tab:mlp}).
+
+\begin{table}[H]\centering\small
+\caption{Validation NSE, 1990--1999, 5 seeds. ``Perfect weather'' adds the observed weather of days $t+1$ to $t+h$. It is an upper bound, not a real forecast.}\label{tab:mlp}
+\begin{tabular}{lcc}
+\toprule\headrow\head{Model}&\head{1 day ahead}&\head{7 days ahead}\\\midrule
+Linear regression, 7 days&0.867&0.252\\
+MLP, last day only&0.918&0.265\\
+MLP, last 3 days&0.924&0.275\\
+RNN / LSTM / GRU, 7 days&0.930 / 0.930 / 0.934&0.280 / 0.281 / 0.279\\\midrule
+\emph{MLP, 7 days, with perfect weather}&\emph{0.932}&\emph{0.819}\\\bottomrule
+\end{tabular}
+\end{table}
+
+\textbf{Memory helps only a little.} Most of the gain over linear regression comes from being non-linear: the MLP already reaches 0.924 with 3 days. Recurrence adds a small part.
+
+\textbf{Long memory is not needed here.} In Week 1 we explained that the RNN forgets the distant past. With a 365-day window, the RNN has a validation NSE of 0.934 and the GRU 0.942 at $h=1$, against 0.930 and 0.934 with 7 days. The GRU gains slightly more, but the effect is small. This is probably because the catchment is small (143~km\textsuperscript{2}) and reacts quickly to rain.
+
+\textbf{The limit at 7 days is the weather, not the network.} With perfect weather, the NSE goes from 0.27 to 0.82. A real weather forecast has errors, so the real gain would be smaller.
+
+\section{Changes from the Week 1 plan}
+\begin{itemize}
+\item \textbf{Benchmark.} The CAMELS-DE LSTM (NSE 0.956) does not use past discharge \cite{loritz}: it solves another task. We no longer list it as a baseline to beat.
+\item \textbf{Gradient bound.} In Week 1 we wrote that gradients explode when $\gamma\lVert W_h\rVert>1$. This is only an upper bound, so they \emph{can} explode, but they do not have to.
+\item \textbf{Not tested.} The 14-day horizon, wavelets, Bi-LSTM and hybrid models were left out.
+\end{itemize}
+
+\section{Limitations}
+\begin{itemize}
+\item We study one station, and we chose it with a benchmark score from the test period. It is an easy catchment, so the results may not hold elsewhere.
+\item Early stopping and the settings used the same validation years, so validation scores are slightly optimistic for the networks.
+\item One window was chosen for both horizons. At $h=1$, a longer window was about 0.006 better on validation.
+\item Some low forecasts are slightly negative. We did not correct them.
+\item Daily data cannot show flash floods.
+\end{itemize}
+
+\section{Conclusion}
+The three networks forecast the discharge well one day ahead and beat all baselines. The GRU has the best mean score at this horizon, but RNN, LSTM and GRU are too close to give a clear winner. Seven days ahead the forecasts are weak, because the future rain is unknown. In Week 3 we put these networks inside an agent that gives a likely range, a flood alert and an explanation.
+
+\textbf{Reproducibility.} The README of \repo{} lists every command in order.
+
+\begin{thebibliography}{9}\small
+\bibitem{waqas} M. Waqas, U.W. Humphries, A critical review of RNN and LSTM variants in hydrological time series predictions, MethodsX 13 (2024) 102946.
+\bibitem{loritz} R. Loritz et al., CAMELS-DE: hydro-meteorological time series and attributes for 1582 catchments in Germany, Earth Syst. Sci. Data 16 (2024) 5625--5642. Data: doi:10.5281/zenodo.13837553.
+\end{thebibliography}
+\end{document}

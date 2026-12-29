@@ -44,6 +44,12 @@ python src/final_test.py val
 | 11 | `python src/benchmark.py val` | Compares the agent with a plain GRU and persistence on validation (1 minute) |
 | 12 | `python src/extra_checks.py` | MLP, perfect weather, simple repair of broken data, likely range when the flow rises. Validation only (7 minutes) |
 
+### Reports
+
+| Step | Command | What it does |
+|---|---|---|
+| 13 | `python src/report_checks.py` | 95 % intervals, first flood days caught and the 15 flood starts of 1991 to 1999. It only reads saved forecasts, so it is safe to run again (7 seconds) |
+
 ### Test period: already used, do not run again
 
 `python src/final_test.py test` and `python src/benchmark.py test` were each run once on 2000 to 2020.
@@ -51,6 +57,8 @@ They refuse to run while their results exist. Do not delete `results/final/test_
 
 ### Results
 
+- `reports/week2/Week2_Report_RNN_LSTM_GRU_CAMELS-DE.pdf`: RNN, LSTM and GRU, methods and results.
+- `reports/week3/Week3_Report_AI_Agent_CAMELS-DE.pdf`: the agent, its benchmark and its limits.
 - `notebooks/01_station_selection.ipynb`: how the station was chosen.
 - `notebooks/02_results.ipynb`: final test results. It only reads saved files.
 - `notebooks/03_agent_demo.ipynb`: live demo of the agent on 1990 to 1999. It needs steps 8, 10 and 11.

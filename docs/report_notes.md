@@ -154,7 +154,8 @@ Chosen setting, per network (mean ± standard deviation over 5 seeds):
 
 - h = 1: all three networks beat linear regression. GRU has the best mean (NSE 0.945), but the gaps between networks are not clear when whole years are resampled.
 - h = 7: small gain over linear regression (NSE 0.301 to 0.313 against 0.288). Persistence still has the best KGE (0.432) with a negative NSE.
-- NSE gain over linear regression, 95 % interval from resampling whole test years (5,000 draws): h = 1, RNN 0.028 to 0.051, LSTM 0.030 to 0.056, GRU 0.030 to 0.059; h = 7, RNN -0.003 to 0.032 (not clear), LSTM 0.010 to 0.042, GRU 0.005 to 0.041. [ours, separate check script, 2026-12-28]
+- NSE gain over linear regression, 95 % interval from resampling whole test years (5,000 draws): h = 1, RNN 0.028 to 0.051, LSTM 0.030 to 0.056, GRU 0.030 to 0.059; h = 7, RNN -0.003 to 0.032 (not clear), LSTM 0.010 to 0.042, GRU 0.005 to 0.041. [ours, `python src/report_checks.py`, seed 0]
+- Between the networks, the same intervals contain zero, except LSTM against RNN at h = 7: 0.002 to 0.021. This gain is small (0.012) and it is one of six pairs compared.
 - Yearly peaks: missed by 14 to 15 % at h = 1 and by about 80 % at h = 7. No model forecasts floods 7 days ahead.
 - Largest flood (54.0 m³/s, 2002-01-28), mean of 5 seeds: 53.9 (RNN), 49.5 (LSTM), 54.7 (GRU) at h = 1; 7.0 to 7.7 at h = 7. The day before was already 46.2 m³/s, and that sharp rise was missed at h = 1: 23.3 (RNN), 23.3 (LSTM), 25.4 (GRU).
 - NSE is higher than on validation for every model, persistence included, so the test period is easier to forecast; it does not mean the networks improved.
@@ -182,7 +183,7 @@ Agent on validation, rules tuned on 1991-1994 and checked on 1995-1999 (1990 has
 | Warnings that were right | 15 of 15 | 23 of 26 |
 | Persistence rule: floods caught / warnings given | 10 / 17 | 20 / 29 |
 
-- h = 7: the range holds 77 % and 80 % of the time, but flood alerts would have caught 1 of 43 flood days, so the agent gives none and never claims high confidence. These two limits were set by looking at all of 1991-1999, so they have no separate check.
+- h = 7: the range holds 77 % and 80 % of the time, but the forecast itself passes the flood limit on 0 of 43 flood days, and the top of the range on 4 of 43, with 48 false alarms, so the agent gives none and never claims high confidence. These two limits were set by looking at all of 1991-1999, so they have no separate check.
 - 18.5 m³/s is the 99th percentile of 1970-1989, our own limit, not an official alert level.
 - Known weakness: on 1998-09-14 (76 mm of rain in 3 days) it forecast 29.3 with a range of 23.2 to 36.6; 51.1 m³/s was observed. The warning was given, the size was too low.
 
@@ -267,9 +268,9 @@ The plain GRU has no repair at all. Section 8c compares with a simple repair, wh
 | Temperature sensor at 99 | 0.507 | 6.377 |
 | Flow missing all week | 2.552 | no answer |
 
-- Accuracy: the gain over the plain GRU is small but steady: better in 17 of 21 years at both horizons; NSE gain, 95 % interval from resampling years, 0.0005 to 0.0053 (h = 1) and 0.004 to 0.012 (h = 7). [intervals and first flood days: separate check script]
+- Accuracy: the gain over the plain GRU is small but steady: better in 17 of 21 years at both horizons; NSE gain, 95 % interval from resampling years, 0.0005 to 0.0053 (h = 1) and 0.004 to 0.012 (h = 7). [intervals and first flood days: `python src/report_checks.py`]
 - This gain comes from averaging networks, not from the agent's decisions: the plain average of the 5 GRUs already gives 0.947 at h = 1 and 0.314 at h = 7.
-- Likely range (goal 80 %): 81.5 % (h = 1) and 80.4 % (h = 7). RMSE is 0.55 with high confidence and 1.75 with medium confidence at h = 1.
+- Likely range (goal 80 %): 81.5 % (h = 1) and 80.4 % (h = 7). RMSE is 0.54 with high confidence and 1.75 with medium confidence at h = 1.
 - Warnings alone catch slightly fewer floods than the plain GRU (53 against 55.6). The watch level adds 15 flood days for 48 more false alarms.
 - 4 of 72 flood days had no alert: 2000-01-31, 2002-02-26, 2005-02-12 and 2015-01-10. All four had medium confidence.
 - Largest flood, 2002-01-28 (54.0 m³/s): forecast 52.7, range 42.8 to 70.1, WARNING.
@@ -353,7 +354,7 @@ MLP: one hidden layer of 64 units, same inputs, same training days, same early s
 
 Flows in m³/s.
 
-- The good warning is one of the best cases, not a typical one: of 15 flood starts in 1991-1999, 5 had both a warning and a range that held.
+- The good warning is one of the best cases, not a typical one: of 15 flood starts in 1991-1999, 10 had a warning and 5 had both a warning and a range that held. [`python src/report_checks.py`]
 - New weakness found while preparing the demo: with very heavy rain, more rain no longer raises the forecast (1994-04-12: 72 mm, then 20 mm more gives 23.7 instead of 24.2). The training years have one day with 60 mm or more. [scratch check, 3,652 validation days: 20 mm more lowers the forecast on 11 days]
 
 ## 10. Extension (Week 4)
@@ -388,3 +389,5 @@ Flows in m³/s.
 - 2026-12-29: Shared settings moved to `src/config.py`; validation scores unchanged.
 - 2026-12-29: `src/extra_checks.py` written and run on validation: MLP, perfect weather, broken data with a simple repair, range when the flow rises. Limitations rewritten.
 - 2026-12-29: Step 3.5 done: `notebooks/03_agent_demo.ipynb` written and run from top to bottom without errors, on validation days only. It takes about 6 seconds, or 22 seconds the first time. Week 3 is finished.
+- 2026-12-29: Week 2 and Week 3 reports added in `reports/week2/` and `reports/week3/`.
+- 2026-12-29: `src/report_checks.py` written. It reads saved forecasts only and reproduces the intervals, the first flood days and the 15 flood starts. Differences found with the first version of the reports, now corrected there: Week 2 gave 0.040 instead of 0.041 (GRU, h = 7) and said that no order between the networks is clear, but LSTM is better than RNN at h = 7; Week 3 gave "1 of 43" flood days at 7 days, a number from an early version of the agent (now 0 with the forecast, 4 with the top of the range).

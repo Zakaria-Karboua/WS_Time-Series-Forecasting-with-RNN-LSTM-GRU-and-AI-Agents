@@ -1,0 +1,203 @@
+\documentclass[10pt,a4paper]{article}
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage{mathptmx}
+\usepackage{amsmath,textcomp}
+\usepackage[a4paper,margin=1.9cm,bottom=2.2cm]{geometry}
+\usepackage{graphicx,booktabs,tabularx,array,enumitem,microtype}
+\usepackage[table]{xcolor}
+\usepackage{titlesec,fancyhdr,caption,float}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta,positioning}
+\definecolor{navy}{RGB}{31,56,100}
+\definecolor{pale}{RGB}{236,238,244}
+\usepackage[colorlinks=true,linkcolor=navy,citecolor=navy,urlcolor=navy]{hyperref}
+\graphicspath{{figures/}}
+\newcommand{\repo}{\href{https://github.com/Zakaria-Karboua/WS_Time-Series-Forecasting-with-RNN-LSTM-GRU-and-AI-Agents}{our GitHub repository}}
+\titleformat{\section}{\color{navy}\large\bfseries}{\thesection.}{0.5em}{}
+\titlespacing*{\section}{0pt}{11pt plus 2pt}{4pt}
+\setlength{\parindent}{0pt}\setlength{\parskip}{5pt}
+\setlist{nosep,leftmargin=1.3em}
+\captionsetup{font=small,skip=5pt}
+\renewcommand{\arraystretch}{1.12}
+\newcommand{\head}[1]{\textcolor{white}{\textbf{#1}}}
+\newcommand{\headrow}{\rowcolor{navy}}
+\newcommand{\pms}[1]{\,{\footnotesize$\pm$\,#1}}
+\newcommand{\cumec}{m\textsuperscript{3}/s}
+\pagestyle{fancy}\fancyhf{}\renewcommand{\headrulewidth}{0pt}
+\fancyfoot[R]{\small Page \thepage}
+\newcommand{\reporttitle}[3]{%
+\begin{center}
+{\color{navy}\LARGE\bfseries #1\par}\vspace{3pt}
+{\large #2\par}\vspace{4pt}
+{\small Workshop -- Project: Time Series Forecasting with RNN, LSTM, GRU and AI Agents\\
+#3 $\cdot$ Academic year 2026--2027 $\cdot$ Level 5SESA / 5MS\\ National Higher School of Mathematics\par}
+\end{center}
+{\small\textbf{Students:} Kada Yakoub and Karboua Zakaria\hfill\textbf{Date:} 29 December 2026}\par\vspace{2pt}\hrule\vspace{4pt}}
+\fancyfoot[L]{\small Week 3 -- AI agent for river forecasting}
+\begin{document}
+\reporttitle{An AI Agent for River Discharge Forecasting}{Prototype, execution logs and benchmark on CAMELS-DE}{Week 3}
+
+\section{Introduction}
+Following the review of Waqas and Humphries \cite{waqas}, in Week 2 we trained RNN, LSTM and GRU networks that forecast the discharge at Neukenroth (CAMELS-DE \cite{loritz}). A network gives only one number. It does not say if the data are broken, how sure it is, or why. In Week 3 we build an \textbf{agent} around the networks and compare it with a plain call to the GRU and with persistence, on accuracy, latency and explainability.
+
+\textbf{Main results:}
+\begin{itemize}
+\item \textbf{Accuracy:} the agent is about as good as the plain GRU (test NSE 0.947 against 0.945, 1 day ahead). The small gain comes from averaging networks, not from its decisions.
+\item \textbf{Latency:} 32~ms per forecast against 2~ms. This is not a problem for a daily forecast.
+\item \textbf{Explainability:} this is the real gain. The agent gives reasons, a likely range, a confidence level and a flood alert.
+\item \textbf{Main weakness:} its range is too low when the river rises fast.
+\end{itemize}
+
+\section{How the agent works}
+The project allows an agent in pure Python or with LLM tool-calling. We chose \textbf{pure Python}: every decision is a rule that we can read and test. No language model is used. The agent follows five steps (Figure~\ref{fig:agent}) and never sees the data after ``today''.
+
+\begin{figure}[H]\centering
+\begin{tikzpicture}[node distance=6mm,b/.style={draw=navy,rounded corners=2pt,fill=pale,align=center,font=\small,minimum height=13mm,text width=25.5mm},a/.style={-{Stealth},navy,thick}]
+\node[b](o){\textbf{1. Observe}\\check and repair data, describe river};
+\node[b,right=of o](f){\textbf{2. Act}\\forecast, range, reasons};
+\node[b,right=of f](d){\textbf{3. Decide}\\is this day difficult?};
+\node[b,right=of d](l){\textbf{4. Conclude}\\alert and confidence};
+\node[b,right=of l](e){\textbf{5. Explain}\\plain text and log};
+\node[b,below=9mm of d](m){\textbf{Look closer}\\similar weeks, more rain};
+\draw[a](o)--(f);\draw[a](f)--(d);\draw[a](d)--node[above,font=\scriptsize]{no}(l);\draw[a](l)--(e);
+\draw[a](d)--node[left,font=\scriptsize]{yes}(m);\draw[a](m.east)-|(l.south);
+\end{tikzpicture}
+\caption{The five steps of the agent.}\label{fig:agent}
+\end{figure}
+
+\begin{center}\small
+\begin{tabularx}{\textwidth}{>{\ttfamily}lX}
+\toprule\headrow\normalfont\head{Tool}&\head{What it does}\\\midrule
+check\_data, repair\_data&Finds missing or impossible values. Replaces rain by its average and the other inputs by the last good value.\\
+describe\_river&Level, trend and recent rain, compared with 1970--1989.\\
+forecast&Mean of the 15 networks of Week 2 (3 types $\times$ 5 seeds), and how much they disagree.\\
+simple\_forecasts&Persistence and the usual flow of the date, for comparison.\\
+likely\_range&An interval made to hold 8 times out of 10 (Section~\ref{sec:range}).\\
+find\_reasons&What each input adds to the forecast (Section~\ref{sec:reasons}).\\
+find\_similar\_weeks&The 5 most similar weeks of 1970--1989 and the flow that followed.\\
+what\_if\_more\_rain&The forecast if 20~mm more rain had fallen today.\\\bottomrule
+\end{tabularx}
+\end{center}
+
+The last two tools are used only on difficult days: repaired or unusual data, high water, a rising river, very wet days, or networks that disagree.
+
+\section{Range, confidence and flood alert}\label{sec:range}
+\textbf{Likely range.} The agent takes the 100 past forecasts closest in size to today's forecast. For each one it knows the ratio between the observed and the forecast flow. The 10\,\% and 90\,\% quantiles of these ratios give the range. If the networks disagree more than usual, the range is made wider. Only past forecasts whose result was already known are used.
+
+\textbf{Confidence.} It is \emph{high} when the range is narrow and the day is not difficult, and \emph{low} when the range is very wide or the data were repaired. It is never high at 7 days.
+
+\textbf{Flood alert, 1 day ahead only.} The flood limit is 18.5~\cumec, the 99\textsuperscript{th} percentile of 1970--1989. It is our own limit, not an official one. The agent gives a \textbf{warning} if the forecast is above the limit, and a \textbf{watch} if only the top of the range is above it. At 7 days it gives no alert, because in 1991--1999 the 7-day forecast never passed the flood limit on the 43 flood days.
+
+\section{Are the reasons true?}\label{sec:reasons}
+\textbf{Method.} We use Shapley values \cite{shap}. We start from an average week and replace the inputs by their real values, one after the other. What an input changes depends on the order, so we average over all 120 orders of the 5 inputs. The reasons then add up exactly to the difference between the forecast and the forecast for an average week.
+
+\textbf{Checks on validation (1990--1999).}
+\begin{itemize}
+\item \emph{Permutation importance} (the NSE lost when one input is shuffled) gives the same order of inputs at $h=1$, and the same first three at $h=7$ (Figure~\ref{fig:importance}).
+\item A second measure, which uses other real weeks instead of the average week, agrees on whether the main reason raises or lowers the forecast on 92\,\% ($h=1$) and 97\,\% ($h=7$) of days.
+\item When the agent says that rain adds 1~\cumec{} or more, the river really rose on 90\,\% of these days at $h=1$, against 29\,\% on all days.
+\end{itemize}
+These checks show that the reasons describe what the networks use. They do not prove a physical cause.
+
+\begin{figure}[H]\centering
+\includegraphics[width=0.74\textwidth]{importance.png}
+\caption{Importance of each input for the networks (left) and in the agent's reasons (right). The river's own flow comes first at both horizons.}\label{fig:importance}
+\end{figure}
+
+\section{Example and execution log}
+The log below is the run of 14 September 1998, one day ahead. Each step stores the tool, the reason for calling it, its answer and its time.
+
+\begin{center}\small
+\begin{tabularx}{\textwidth}{>{\ttfamily}l>{\raggedright\arraybackslash}p{3.9cm}Xr}
+\toprule\headrow\normalfont\head{Tool}&\head{Why it was called}&\head{Answer}&\head{ms}\\\midrule
+check\_data&never trust data without a check&nothing broken, nothing unusual&4.0\\
+describe\_river&know the situation&13.1~\cumec, high, rising (+115\,\%), 76~mm of rain in 3 days&0.1\\
+forecast&the data can be used&29.3~\cumec{} (networks: 27.2 to 31.4)&8.0\\
+simple\_forecasts&compare with simple forecasts&same as today 13.1, usual for the date 1.0&0.2\\
+likely\_range&learn from past errors&23.2 to 36.6~\cumec&2.6\\
+find\_reasons&explain the forecast&average week 2.7; rain +13.8; own flow +13.3&8.5\\
+find\_similar\_weeks&high water, rising, very wet&closest: 10 Dec 1979, then 32.1~\cumec&4.2\\
+what\_if\_more\_rain&high water, rising, very wet&29.6~\cumec&4.6\\\bottomrule
+\end{tabularx}
+\end{center}
+
+\textbf{This run is also a failure.} The warning was correct, but 51.1~\cumec{} was observed, far above the range (Figure~\ref{fig:demo}, right). On 12 April 1994 the agent did better: the flow was only 6.7~\cumec, it gave a warning with a range of 14.5 to 33.4, and 32.2 was observed the next day (left). This is one of its best cases. In 1991--1999 a flood started on 15 days: the agent gave a warning for 10 of them, and only 5 had both a warning and a range that held.
+
+\begin{figure}[H]\centering
+\includegraphics[width=0.495\textwidth]{demo_good_warning.png}\hfill
+\includegraphics[width=0.495\textwidth]{demo_failure.png}
+\caption{Two validation days. Left: a good warning (12 April 1994). Right: a flood that was forecast too low (14 September 1998).}\label{fig:demo}
+\end{figure}
+
+\section{Benchmark on the test period}
+The rules were fixed and rehearsed on validation. The benchmark was then run once on 2000--2020. ``Plain GRU'' is the mean result of the 5 GRUs, each used alone (Table~\ref{tab:bench}).
+
+\begin{table}[H]\centering\small
+\caption{Benchmark, test period 2000--2020, 7,671 days. The explainability check comes from validation.}\label{tab:bench}
+\begin{tabularx}{\textwidth}{l>{\raggedright\arraybackslash}X>{\raggedright\arraybackslash}X>{\raggedright\arraybackslash}X}
+\toprule\headrow\head{Criterion}&\head{Agent}&\head{Plain GRU}&\head{Persistence}\\\midrule
+NSE / RMSE, 1 day&\textbf{0.947} / \textbf{0.871}&0.945 / 0.893&0.819 / 1.617\\
+NSE / RMSE, 7 days&\textbf{0.318} / \textbf{3.138}&0.310 / 3.157&$-0.135$ / 4.048\\
+KGE, 1 day / 7 days&\textbf{0.969} / 0.395&0.967 / 0.404&0.909 / \textbf{0.432}\\
+Time per forecast&32~ms&2~ms&not measured\\
+Explanation&Reasons in \cumec, range, confidence, alert; main reason confirmed on 92\,\% of days ($h=1$)&None, only a number&The rule itself: same as today\\\bottomrule
+\end{tabularx}
+\end{table}
+
+\textbf{Accuracy.} The gain over the plain GRU is small but regular: the agent is better in 17 of 21 years at both horizons. It comes from averaging: the simple mean of the 5 GRUs already gives 0.947 at $h=1$.
+
+\textbf{Range and confidence.} The range held on 81.5\,\% of days at $h=1$ and 80.4\,\% at $h=7$, for a goal of 80\,\%. The confidence is useful: at $h=1$ the RMSE is 0.54~\cumec{} with high confidence and 1.75 with medium confidence.
+
+\begin{table}[H]\centering\small
+\caption{Flood alerts, 1 day ahead, test period (72 flood days, in 32 floods).}\label{tab:floods}
+\begin{tabular}{lrrr}
+\toprule\headrow\head{Method}&\head{Flood days caught}&\head{First days caught (of 32)}&\head{False alarms}\\\midrule
+Agent, warning&53&15&13\\
+Agent, warning or watch&\textbf{68}&\textbf{28}&61\\
+Plain GRU (mean of 5)&55.6&18&15\\
+Persistence&40&0&32\\\bottomrule
+\end{tabular}
+\end{table}
+
+\textbf{Floods (Table~\ref{tab:floods}).} Warnings alone catch slightly fewer floods than the plain GRU. The \emph{watch} level is what adds value: it catches 28 of 32 first days, but with many more false alarms.
+
+\section{Broken data}
+We broke one input on purpose, on every validation day. In our first test the plain GRU had no protection, which made the agent look much better. For a fair comparison we added a GRU with a very simple repair: use the last good value (Table~\ref{tab:broken}).
+
+\begin{table}[H]\centering\small
+\caption{Broken data, 1 day ahead, validation 1990--1999: RMSE in \cumec, and flood days caught out of 50.}\label{tab:broken}
+\begin{tabular}{lrrrrrr}
+\toprule\headrow&\multicolumn{2}{c}{\head{Agent}}&\multicolumn{2}{c}{\head{Plain GRU}}&\multicolumn{2}{c}{\head{GRU + last good value}}\\
+\headrow\head{Problem}&\head{RMSE}&\head{Floods}&\head{RMSE}&\head{Floods}&\head{RMSE}&\head{Floods}\\\midrule
+Good data&1.05&39&1.06&39.8&--&--\\
+Rain missing today&1.75&20&no answer&--&1.98&32.6\\
+Flow missing today&2.21&20&no answer&--&2.17&21.2\\
+Flow sensor at $-5$&2.21&20&8.86&0&2.17&21.2\\
+Temperature sensor at 99&1.12&38&6.42&45.8&1.14&38.8\\
+Flow missing all week&3.99&0&no answer&--&4.07&8.6\\\bottomrule
+\end{tabular}
+\end{table}
+
+\textbf{The simple repair is about as good as the agent.} So the agent is not a better repairer. What it adds is honesty: it says that the data were broken, lowers its confidence and gives no range.
+
+\section{Limitations}
+\begin{itemize}
+\item \textbf{The range fails when it matters most.} On validation, when the flow rose by more than 5~\cumec, the range held on only 49\,\% of days at $h=1$ and 23\,\% at $h=7$, and every miss was too low. These days are chosen by their result, so some loss is expected for any method.
+\item \textbf{Very heavy rain.} The training years have only one day with 60~mm or more. Above that, more rain no longer raises the forecast, so the largest floods are probably underestimated.
+\item \textbf{Repaired values can mislead.} When today's flow is missing, it is replaced by yesterday's, so the agent describes the river as ``steady'' even if it is rising.
+\item \textbf{Fixed rules.} The agent does not learn, and its rules were set for one river. The faults we tested are artificial.
+\item \textbf{Few floods.} There are 50 flood days in validation and 72 in the test period.
+\end{itemize}
+
+\section{Conclusion}
+The agent is not a better forecaster than the GRU. Its value is around the forecast: it checks the data, says how sure it is, explains why, and warns when a flood is possible. Our tests also show where it should not be trusted: fast rises, very heavy rain and floods 7 days ahead. In Week 4 we adapt the same pipeline to another domain.
+
+\textbf{Live demo:} \texttt{notebooks/03\_agent\_demo.ipynb}. \\\textbf{Code and logs:} \texttt{src/agent.py}, \texttt{src/tools.py} and \texttt{results/agent/logs/} in \repo{}.
+
+\begin{thebibliography}{9}\small
+\bibitem{waqas} M. Waqas, U.W. Humphries, A critical review of RNN and LSTM variants in hydrological time series predictions, MethodsX 13 (2024) 102946.
+\bibitem{loritz} R. Loritz et al., CAMELS-DE: hydro-meteorological time series and attributes for 1582 catchments in Germany, Earth Syst. Sci. Data 16 (2024) 5625--5642. Data: doi:10.5281/zenodo.13837553.
+\bibitem{shap} S.M. Lundberg, S.-I. Lee, A unified approach to interpreting model predictions, Advances in Neural Information Processing Systems 30 (2017).
+\end{thebibliography}
+\end{document}

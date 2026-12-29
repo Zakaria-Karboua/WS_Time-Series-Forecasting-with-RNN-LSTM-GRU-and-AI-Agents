@@ -1,0 +1,5 @@
+Method,Flood days,Caught,First days,First days caught,False alarms
+"Agent, warning",72,53.0,32,15.0,13.0
+"Agent, warning or watch",72,68.0,32,28.0,61.0
+"GRU, plain call (mean of 5)",72,55.6,32,18.0,15.0
+Persistence,72,40.0,32,0.0,32.0
