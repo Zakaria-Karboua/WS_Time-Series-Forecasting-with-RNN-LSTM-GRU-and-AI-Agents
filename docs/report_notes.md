@@ -422,6 +422,37 @@ QLIKE and RMSE: lower is better. Gain: QLIKE of HAR minus QLIKE of the model, po
 - The first variance of GARCH comes from arch, which uses the first 75 training returns. It is a fitted value, like omega, alpha and beta.
 - The HAR version was chosen on the same years as this table, so its score is slightly optimistic. With only 16 quarters, the intervals are approximate.
 
+### 30 December step: 22-day average, cards, fit and forecast
+[ours, `python src/oil_baselines.py` and `python src/auto_checks.py`, 2026-12-29. Validation only.]
+
+**22-day average**, added to the oil baselines. Same columns as the tables of day 2.
+
+| h | QLIKE | RMSE, %² | Gain over HAR, 95 % interval | 2016 | 2017 | 2018 | 2019 |
+|---|---|---|---|---|---|---|---|
+| 1 | 2.425 | 9.06 | -0.018 (-0.030 to -0.008) | 3.056 | 2.052 | 2.224 | 2.420 |
+| 5 | 2.426 | 4.58 | -0.018 (-0.032 to -0.007) | 3.056 | 2.048 | 2.228 | 2.422 |
+
+- Fitting HAR adds a small but clear gain over this average, at both horizons, even though HAR puts almost all its weight on it. HAR was fitted with QLIKE and its version was chosen on these years, so the gain is slightly optimistic.
+- This does not decide the model of the agent: its rule compares with the best model, not with HAR.
+- All the other saved scores and forecasts are identical, digit for digit. With the new model, changing all returns after day t changes 0 of 35,832 forecasts. The average never goes below the floor.
+
+**Cards and models.** `src/auto_cards.py` has the cards of oil and DE214030. `src/auto_models.py` has `fit` and `forecast` for the simple models. HAR and GARCH use the functions of `oil_baselines.py`, and the oil card brings them.
+
+| Check | Oil, h = 1 | Oil, h = 5 | DE214030, h = 1 | DE214030, h = 7 |
+|---|---|---|---|---|
+| Validation days | 998 | 994 | 3,652 | 3,652 |
+| Largest difference with the saved scores | 0 (QLIKE and RMSE) | 0 (QLIKE and RMSE) | 1.1e-9 (NSE) | 6.1e-10 (NSE) |
+| Forecasts changed when all values after day t change | 0 of 4,990 | 0 of 4,970 | 0 of 10,956 | 0 of 10,956 |
+| Targets changed by the same test | 998 | 994 | 3,652 | 3,652 |
+| Last day loaded | 2019-12-31 | 2019-12-31 | 1999-12-31 | 1999-12-31 |
+
+- DE214030: NSE 0.765, 0.073 and 0.867 at h = 1, and -0.209, 0.073 and 0.252 at h = 7 (persistence, climatology, linear regression), as in Week 2. Compared before the lowest forecast is applied.
+- Replacing all values after training before fitting gives the same forecasts, so `fit` reads training only.
+- The leakage check can fail: with a history one day too long, all 30 forecasts tried changed for each model that reads recent days. The constant and climatology never change, because they ignore recent days. [scratch check]
+- The differences above are from one computer. On another one, the optimizer gives oil differences up to 7e-7, so the check accepts 1e-5.
+- Lowest forecast allowed: 0.274 %² for oil, as on day 2, and 0.030 m³/s for DE214030.
+- `auto_models.py` does not contain "oil", "river" or "DE2".
+
 ## 11. Limitations
 - **One river.** One easy catchment, chosen with a score from the test period. The conclusions may not hold elsewhere.
 - **No future weather.** The models do not know the rain after day t. With perfect weather, NSE at h = 7 goes from about 0.27 to 0.82 on validation, so this is the main limit at 7 days.
@@ -455,3 +486,4 @@ QLIKE and RMSE: lower is better. Gain: QLIKE of HAR minus QLIKE of the model, po
 - 2026-12-29: `src/report_checks.py` written. It reads saved forecasts only and reproduces the intervals, the first flood days and the 15 flood starts. Differences found with the first version of the reports, now corrected there: Week 2 gave 0.040 instead of 0.041 (GRU, h = 7) and said that no order between the networks is clear, but LSTM is better than RNN at h = 7; Week 3 gave "1 of 43" flood days at 7 days, a number from an early version of the agent (now 0 with the forecast, 4 with the top of the range).
 - 2026-12-29: Week 4, day 1: `src/oil_config.py` and `src/oil_data.py` written and checked. No baseline, no network and no score yet.
 - 2026-12-29: Week 4, day 2: `src/oil_evaluate.py` and `src/oil_baselines.py` written, checked and run on validation only. HAR with QLIKE kept as the reference. No network yet, and nothing computed on the test period.
+- 2026-12-29: Week 4, 30 December step: 22-day average added to `src/oil_baselines.py`; `src/auto_cards.py`, `src/auto_models.py` and `src/auto_checks.py` written and checked on validation only. `CLAUDE.md` updated with the rules of the general agent. No network and no agent yet.

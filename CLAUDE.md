@@ -2,8 +2,9 @@
 
 NHSM workshop project (Dr. Amel Bouchemha) by Zakaria Karboua and Yakoub Kada.
 Goal: forecast daily discharge at Neukenroth (DE214030) 1 and 7 days ahead with
-RNN, LSTM and GRU in PyTorch, then an AI agent (Week 3), then an extension to
-finance: Brent oil volatility, 1 and 5 trading days ahead (Week 4).
+RNN, LSTM and GRU in PyTorch, then an AI agent (Week 3), then one general agent
+for any daily series (Week 4). Its main series is Brent oil volatility, 1 and 5
+trading days ahead. It is also tested on two rivers: DE214030 and DE215050.
 
 Read `docs/work_plan.md`, `docs/week4_plan.md` and `docs/report_notes.md` at the start of a session, if they exist.
 
@@ -23,7 +24,7 @@ Read `docs/work_plan.md`, `docs/week4_plan.md` and `docs/report_notes.md` at the
 
 ## Rules for the oil experiments (Week 4)
 - Plan and reasons: `docs/week4_plan.md`. Settings: `src/oil_config.py`.
-- New files only, prefix `oil_`. Never edit the river code, `results/` or `checkpoints/` outside their `oil/` folders.
+- New files only, prefix `oil_` (oil study) or `auto_` (general agent). Never edit the river code, nor `results/` or `checkpoints/` outside their `oil/` and `auto/` folders.
 - Price from EIA, not FRED: the FRED terms forbid machine learning. Cite EIA.
 - Remove empty days, never fill them.
 - Target: average squared return (a variance, in %²) of the next 1 or 5 trading days. Show volatility, its square root, in the text and plots only.
@@ -32,9 +33,20 @@ Read `docs/work_plan.md`, `docs/week4_plan.md` and `docs/report_notes.md` at the
 - Never print or plot a volatility, return or score of the test period before the single final run.
 - Fit scaling, baselines and the mean of the target on training only.
 - Networks and MLP: softplus output, target divided by its training mean.
-- Choose window (5, 10, 22) and loss (MSE, QLIKE) on validation, separately for each horizon. HAR: same choice of loss.
-- Baselines: constant, 5-day average, HAR, GARCH(1,1) with zero mean. Same floor for every model. Scores: QLIKE first, then RMSE on the variance.
-- HAR kept on validation: the QLIKE version, at both horizons. It is the reference for every gain.
+- Choose window (5, 10, 22) and loss (MSE, QLIKE) on validation, separately for each horizon: lowest QLIKE averaged over the networks. Within the seed noise, keep the shorter window and MSE. HAR: same choice of loss.
+- Baselines: constant, 5-day average, 22-day average, HAR, GARCH(1,1) with zero mean. Same floor for every model. Scores: QLIKE first, then RMSE on the variance.
+- HAR kept on validation: the QLIKE version, at both horizons. It is the reference for every gain, and the only HAR that the agent can choose.
+
+## Rules for the general agent (Week 4)
+- Everything about a series is in its card, in `src/auto_cards.py`. The words "oil", "river" and "DE2" never appear in `auto_models.py`, `auto_train.py`, `auto_tools.py`, `auto_agent.py` or `auto_final.py`.
+- Every model has `fit` (training only; networks also read validation to stop early) and `forecast` (one number, from a history that stops at day t).
+- A network model is the mean of its 5 seeds.
+- Choice rule, for each horizon: go up the list of the card from the simplest model, and keep the first one whose 95 % interval of (its loss minus the loss of the best) contains 0. Draw whole quarters (oil) or years (rivers).
+- The rule and the order of the models are frozen since 2026-12-29.
+- Data are cut at the end of validation when they are loaded.
+- River cards keep the Week 2 settings, never tuned again. DE214030 must match Week 2 on validation, before the floor: within 0.001 NSE for the baselines, 0.01 for the networks and the MLP.
+- Do not run DE215050 before the agent is committed. Then add its card only, and count the lines changed in the other `auto_` files (goal: 0).
+- Test period: once for oil and once for DE215050, each after its own explicit yes. Never again for DE214030.
 
 ## Git
 - The dataset is in `CAMELS_DE/` at the root. Never commit it.
@@ -47,5 +59,5 @@ Read `docs/work_plan.md`, `docs/week4_plan.md` and `docs/report_notes.md` at the
 
 ## Next steps
 Weeks 2 and 3 are done. The river test period has been scored once for the networks and once for the agent: do not run it again or tune on it.
-1. Week 4, day 3: networks and MLP, window and loss chosen on validation. Days 1 and 2 (data, scores, baselines) are done.
+1. Week 4, 31 December step: `src/auto_train.py`, DE214030 networks first, then the oil networks with window and loss. Done: data, scores, baselines, cards, `fit` and `forecast` of the simple models. Check them with `python src/auto_checks.py`.
 2. Live demo: `notebooks/03_agent_demo.ipynb`, 1990-1999 only. It needs `checkpoints/` (`python src/final_test.py val`).

@@ -20,7 +20,7 @@ from oil_evaluate import evaluate, gain_interval, qlike, qlike_by_year
 # Settings
 HAR_DAYS = [1, 5, 22]  # last day, last week, last month
 HAR_NAMES = ["HAR, squared error", "HAR, QLIKE"]
-MODELS = ["Constant", "5-day average", *HAR_NAMES, "GARCH"]
+MODELS = ["Constant", "5-day average", "22-day average", *HAR_NAMES, "GARCH"]
 
 
 def load_returns():
@@ -119,6 +119,7 @@ def forecast_all(returns, split, horizon, fitted):
     table = pd.DataFrame(index=days)
     table["Constant"] = fitted[horizon]["Constant"]
     table["5-day average"] = inputs[:, HAR_DAYS.index(5)]
+    table["22-day average"] = inputs[:, HAR_DAYS.index(22)]
     for name in HAR_NAMES:
         table[name] = har_forecast(inputs, fitted[horizon][name])
     table["GARCH"] = garch_forecast(from_2008, fitted["GARCH"], horizon)

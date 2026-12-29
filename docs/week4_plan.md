@@ -142,6 +142,7 @@ The interval comes from 10,000 draws of whole blocks (quarters or years), as on 
 - **The order matters:** on day 2, HAR and GARCH are not clearly different. HAR is before GARCH because it is a linear regression on 22 days, while GARCH keeps a hidden state since 2008. With the validation scores we have, the rule keeps HAR at 1 day but the 22-day average at 5 days (95 % interval of its loss minus the loss of GARCH, the best: -0.005 to +0.047). The networks are not in this comparison yet, so the final choice can change.
 - **Limit 1:** "contains 0" means *not clearly worse*, not *equally good*. With 16 quarters or 10 years, the intervals are wide, so the rule often prefers a simple model.
 - **Limit 2:** the networks use validation for early stopping and settings, so their validation score is slightly optimistic. The rule reduces this problem but does not remove it.
+- **Limit 3:** the rule compares each model only with the best one, not with the models in between. It can keep the 22-day average at 5 days although HAR is clearly better than it (QLIKE gain 0.018, 95 % interval 0.007 to 0.032 on validation). The rule does not change.
 
 ### 7.5 Range, reasons, what if, alert: the same code for every model
 They only call `forecast(fitted, history)`, so they do not need to know the model.
