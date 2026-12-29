@@ -9,27 +9,23 @@ import time
 import pandas as pd
 import torch
 
-from baselines import HORIZONS, climatology, daily_means, linear_regression, persistence, unscale
-from data import INPUTS, SPLITS, TARGET, load_station, make_windows, scale
+from baselines import climatology, daily_means, linear_regression, persistence, unscale
+from config import (CHECKPOINT_DIR, FINAL_DIR, FINAL_WINDOW, HORIZONS, LINEAR_INPUTS,
+                    NETWORK_INPUTS, SEEDS, SPLITS, TARGET)
+from data import load_station, make_windows, scale
 from evaluate import evaluate, peak_scores
 from models import CELLS, Forecaster, count_parameters
-from train import DEVICE, RESULTS_DIR, SEEDS, load_tensors, predict, train, train_one_epoch
+from train import DEVICE, load_tensors, predict, train, train_one_epoch
 
-# Settings fixed on validation in step 2.5. Do not change them after a test score.
-WINDOW = 7
-NETWORK_INPUTS = [name for name in INPUTS if name != "water_level_obs"]
-LINEAR_INPUTS = INPUTS
-
-FINAL_DIR = RESULTS_DIR / "final"
-CHECKPOINT_DIR = RESULTS_DIR.parent / "checkpoints"
+# Settings
 METRICS = ["NSE", "KGE", "RMSE", "Peak bias %", "Peak error %", "Seconds"]
 
 
 def forecast_baselines(table, split, horizon):
     """Observed discharge and the three baseline forecasts, in m3/s."""
     scaled, mean, std = scale(table)
-    X_train, y_train, _ = make_windows(scaled, "train", WINDOW, horizon, LINEAR_INPUTS)
-    X, y, dates = make_windows(scaled, split, WINDOW, horizon, LINEAR_INPUTS)
+    X_train, y_train, _ = make_windows(scaled, "train", FINAL_WINDOW, horizon, LINEAR_INPUTS)
+    X, y, dates = make_windows(scaled, split, FINAL_WINDOW, horizon, LINEAR_INPUTS)
     start, end = SPLITS["train"]
     means = daily_means(table.loc[start:end, TARGET])
     columns = {
@@ -51,7 +47,7 @@ def warm_up(train_data):
 def save_network(model, cell, horizon, seed, mean, std):
     """Keep all that is needed to forecast later: weights, inputs and scaling."""
     content = {
-        "weights": model.state_dict(), "cell": cell, "horizon": horizon, "window": WINDOW,
+        "weights": model.state_dict(), "cell": cell, "horizon": horizon, "window": FINAL_WINDOW,
         "inputs": NETWORK_INPUTS, "mean": mean.to_dict(), "std": std.to_dict(),
     }
     torch.save(content, CHECKPOINT_DIR / f"{cell}_h{horizon}_seed{seed}.pt")
@@ -60,7 +56,7 @@ def save_network(model, cell, horizon, seed, mean, std):
 def forecast_networks(table, split, horizon):
     """One forecast column per network and seed, with training time and size."""
     scaled, mean, std = scale(table)
-    data = {name: load_tensors(scaled, name, horizon, WINDOW, NETWORK_INPUTS)
+    data = {name: load_tensors(scaled, name, horizon, FINAL_WINDOW, NETWORK_INPUTS)
             for name in {"train", "val", split}}
     warm_up(data["train"][:2])
     X, _, dates = data[split]

@@ -10,9 +10,8 @@ import time
 import pandas as pd
 
 import tools
-from baselines import HORIZONS
-from data import TARGET, load_station
-from train import RESULTS_DIR
+from config import FINAL_WINDOW, HORIZONS, RESULTS_DIR, TARGET
+from data import load_station
 
 # Settings
 LOG_DIR = RESULTS_DIR / "agent" / "logs"
@@ -137,7 +136,7 @@ def explain(result):
     lines = [f"Forecast for {result['target day']} ({days} ahead, made on {result['today']})",
              f"  {result['forecast']:.1f} m3/s | confidence: {result['confidence']} | flood alert: {result['alert']}"]
     if result["broken"]:
-        problems = [f"{NAMES[name]} ({count} of the last {tools.WINDOW} days)"
+        problems = [f"{NAMES[name]} ({count} of the last {FINAL_WINDOW} days)"
                     for name, count in result["broken"].items()]
         lines.append(f"  Data problem: missing or impossible values of {', '.join(problems)}.")
     if "fallback" in result:

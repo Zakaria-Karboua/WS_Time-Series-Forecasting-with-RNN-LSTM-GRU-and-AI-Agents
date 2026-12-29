@@ -2,7 +2,7 @@
 import torch
 from torch import nn
 
-from data import INPUTS
+from config import INPUTS
 
 # Settings
 HIDDEN_SIZE = 64

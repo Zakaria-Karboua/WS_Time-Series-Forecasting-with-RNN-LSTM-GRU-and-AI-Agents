@@ -5,11 +5,11 @@ Linear regression gets the same settings, so the comparison stays fair.
 import matplotlib.pyplot as plt
 import pandas as pd
 
-from baselines import HORIZONS, linear_regression, unscale
+from baselines import linear_regression, unscale
+from config import HORIZONS, SEEDS
 from data import load_station, make_windows, scale
 from evaluate import evaluate
 from models import CELLS
-from train import SEEDS
 from tune import INPUT_SETS, TUNING_DIR, WINDOWS
 
 # Settings

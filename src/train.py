@@ -7,29 +7,27 @@ Scores are computed on the validation period only, in m3/s.
 import copy
 import sys
 import time
-from pathlib import Path
 
 import pandas as pd
 import torch
 from torch import nn
 
-from baselines import HORIZONS, WINDOW, unscale
-from data import INPUTS, load_station, make_windows, scale
+from baselines import unscale
+from config import HORIZONS, INPUTS, RESULTS_DIR, SEEDS, START_WINDOW
+from data import load_station, make_windows, scale
 from evaluate import evaluate
 from models import CELLS, Forecaster, count_parameters
 
 # Settings
-SEEDS = [0, 1, 2, 3, 4]  # each seed gives other starting weights and batch order
 LEARNING_RATE = 1e-3
 BATCH_SIZE = 256
 MAX_EPOCHS = 200
 PATIENCE = 15  # stop after this many epochs without a better validation loss
 MAX_GRADIENT = 1.0  # longer gradients are shortened to this length
 DEVICE = "cuda" if torch.cuda.is_available() else "cpu"
-RESULTS_DIR = Path(__file__).resolve().parents[1] / "results"
 
 
-def load_tensors(scaled, split, horizon, window=WINDOW, inputs=INPUTS):
+def load_tensors(scaled, split, horizon, window=START_WINDOW, inputs=INPUTS):
     """Windows and targets on the GPU (or CPU), and the target dates."""
     X, y, dates = make_windows(scaled, split, window, horizon, inputs)
     return torch.tensor(X, device=DEVICE), torch.tensor(y, device=DEVICE), dates
@@ -79,7 +77,7 @@ def train(cell, train_data, val_data, seed):
     return model, pd.DataFrame(curve), best_epoch
 
 
-def run_seed(seed, window=WINDOW, inputs=INPUTS):
+def run_seed(seed, window=START_WINDOW, inputs=INPUTS):
     """Train the three networks at each horizon. Return scores and curves."""
     scaled, mean, std = scale(load_station())
     rows, curves = [], []

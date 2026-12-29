@@ -8,11 +8,9 @@ import pandas as pd
 
 import tools
 from agent import NAMES
-from baselines import HORIZONS
-from data import TARGET, load_station, make_windows
+from config import FINAL_WINDOW, HORIZONS, NETWORK_INPUTS, RESULTS_DIR, TARGET
+from data import load_station, make_windows
 from evaluate import nse
-from final_test import NETWORK_INPUTS, WINDOW
-from train import RESULTS_DIR
 
 # Settings
 REPEATS = 10  # shuffles per input
@@ -24,7 +22,7 @@ def validation_windows(table, known, horizon):
     """Scaled windows and the observed flow in m3/s."""
     scaled = table.copy()
     scaled[NETWORK_INPUTS] = (table[NETWORK_INPUTS] - known["mean"]) / known["std"]
-    X, _, dates = make_windows(scaled, "val", WINDOW, horizon, NETWORK_INPUTS)
+    X, _, dates = make_windows(scaled, "val", FINAL_WINDOW, horizon, NETWORK_INPUTS)
     return X, table[TARGET].loc[dates].to_numpy(), dates
 
 

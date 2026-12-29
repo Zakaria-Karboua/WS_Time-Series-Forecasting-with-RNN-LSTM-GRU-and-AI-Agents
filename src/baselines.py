@@ -5,12 +5,11 @@ Scores are computed on the validation period only, in m3/s.
 import pandas as pd
 from sklearn.linear_model import LinearRegression
 
-from data import INPUTS, SPLITS, TARGET, load_station, make_windows, scale
+from config import HORIZONS, INPUTS, SPLITS, START_WINDOW, TARGET
+from data import load_station, make_windows, scale
 from evaluate import evaluate
 
 # Settings
-WINDOW = 30
-HORIZONS = [1, 7]
 CHECK_DATE = "1995-01-26"  # target date used to check persistence by hand
 
 
@@ -48,8 +47,8 @@ def linear_regression(X_train, y_train, X_new):
 def forecast_validation(table, horizon):
     """Return observed discharge and the three forecasts, one row per target date."""
     scaled, mean, std = scale(table)
-    X_train, y_train, _ = make_windows(scaled, "train", WINDOW, horizon)
-    X_val, y_val, dates = make_windows(scaled, "val", WINDOW, horizon)
+    X_train, y_train, _ = make_windows(scaled, "train", START_WINDOW, horizon)
+    X_val, y_val, dates = make_windows(scaled, "val", START_WINDOW, horizon)
     start, end = SPLITS["train"]
     means = daily_means(table.loc[start:end, TARGET])
 

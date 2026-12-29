@@ -10,8 +10,7 @@ import pandas as pd
 import torch
 
 from baselines import climatology, daily_means
-from data import SPLITS, TARGET
-from final_test import CHECKPOINT_DIR, FINAL_DIR, NETWORK_INPUTS, WINDOW
+from config import CHECKPOINT_DIR, FINAL_DIR, FINAL_WINDOW, NETWORK_INPUTS, SPLITS, TARGET
 from models import Forecaster
 
 # Settings
@@ -71,7 +70,7 @@ def learn_from_training(table):
 
 def last_week(history, today):
     """The last days of the network inputs. An absent day becomes missing values."""
-    return history[NETWORK_INPUTS].reindex(pd.date_range(end=today, periods=WINDOW))
+    return history[NETWORK_INPUTS].reindex(pd.date_range(end=today, periods=FINAL_WINDOW))
 
 
 def find_bad_values(week, known):
@@ -123,7 +122,7 @@ def describe_river(history, known):
 
 def last_window(history, known):
     """The last days, scaled as in training."""
-    return ((history[NETWORK_INPUTS].tail(WINDOW) - known["mean"]) / known["std"]).to_numpy()
+    return ((history[NETWORK_INPUTS].tail(FINAL_WINDOW) - known["mean"]) / known["std"]).to_numpy()
 
 
 def ask_networks(windows, networks, known):
@@ -204,17 +203,17 @@ def find_similar_weeks(history, horizon, known):
     """The most similar weeks of 1970-1989, and the flow that followed them."""
     train = known["train"]
     scaled = ((train[NETWORK_INPUTS] - known["mean"]) / known["std"]).to_numpy()
-    weeks = np.lib.stride_tricks.sliding_window_view(scaled, WINDOW, axis=0)
+    weeks = np.lib.stride_tricks.sliding_window_view(scaled, FINAL_WINDOW, axis=0)
     weeks = weeks[: len(weeks) - horizon].transpose(0, 2, 1)
     distance = np.sqrt(((weeks - last_window(history, known)) ** 2).sum(axis=(1, 2)))
     found = []
     for start in np.argsort(distance):
         # Keep different events: at least one window between two weeks
-        if all(abs(start - other) >= WINDOW for other in found):
+        if all(abs(start - other) >= FINAL_WINDOW for other in found):
             found.append(start)
         if len(found) == SIMILAR_WEEKS:
             break
-    last_days = np.array(found) + WINDOW - 1
+    last_days = np.array(found) + FINAL_WINDOW - 1
     flow = train[TARGET]
     return [{"day": str(flow.index[i].date()), "flow": flow.iloc[i],
              "flow after": flow.iloc[i + horizon]} for i in last_days]
@@ -222,6 +221,6 @@ def find_similar_weeks(history, horizon, known):
 
 def what_if_more_rain(history, networks, known):
     """Forecast if EXTRA_RAIN mm more had fallen today."""
-    wetter = history.tail(WINDOW).copy()
+    wetter = history.tail(FINAL_WINDOW).copy()
     wetter.loc[wetter.index[-1], RAIN] += EXTRA_RAIN
     return forecast(wetter, networks, known)["forecast"]

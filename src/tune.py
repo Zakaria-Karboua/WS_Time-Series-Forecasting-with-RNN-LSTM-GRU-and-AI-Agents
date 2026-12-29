@@ -5,15 +5,12 @@
 """
 import sys
 
-from data import INPUTS
-from train import RESULTS_DIR, SEEDS, run_seed
+from config import INPUTS, INPUTS_WITHOUT_LEVEL, RESULTS_DIR, SEEDS
+from train import run_seed
 
 # Settings
 WINDOWS = [7, 30, 90, 365]
-INPUT_SETS = {
-    "with": INPUTS,
-    "without": [name for name in INPUTS if name != "water_level_obs"],
-}
+INPUT_SETS = {"with": INPUTS, "without": INPUTS_WITHOUT_LEVEL}
 TUNING_DIR = RESULTS_DIR / "tuning"
 
 

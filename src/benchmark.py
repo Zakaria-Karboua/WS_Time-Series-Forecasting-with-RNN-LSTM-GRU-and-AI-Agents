@@ -13,11 +13,9 @@ import torch
 
 import tools
 from agent import RiverAgent
-from baselines import HORIZONS
-from data import SPLITS, TARGET, load_station
+from config import FINAL_DIR, HORIZONS, RESULTS_DIR, SEEDS, SPLITS, TARGET
+from data import load_station
 from evaluate import evaluate
-from final_test import FINAL_DIR
-from train import RESULTS_DIR, SEEDS
 
 # Settings
 PERIODS = {"val": ("1991-01-08", "1999-12-31"), "test": SPLITS["test"]}  # target days

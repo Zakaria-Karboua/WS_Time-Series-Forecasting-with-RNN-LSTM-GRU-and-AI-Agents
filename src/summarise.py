@@ -5,9 +5,8 @@ Run src/train.py first: this file only reads what it saved in results/.
 import matplotlib.pyplot as plt
 import pandas as pd
 
-from baselines import HORIZONS
+from config import HORIZONS, RESULTS_DIR, SEEDS
 from models import CELLS
-from train import RESULTS_DIR, SEEDS
 
 # Settings
 METRICS = ["NSE", "KGE", "RMSE"]

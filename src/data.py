@@ -1,27 +1,12 @@
 """Load one CAMELS-DE station, check gaps, and build training windows."""
-from pathlib import Path
-
 import numpy as np
 import pandas as pd
 
+from config import INPUTS, ROOT, SPLITS, TARGET
+
 # Settings
-DATA_DIR = Path(__file__).resolve().parents[1] / "CAMELS_DE"
+DATA_DIR = ROOT / "CAMELS_DE"
 STATION = "DE214030"  # Neukenroth
-TARGET = "discharge_vol_obs"
-INPUTS = [
-    "precipitation_mean",
-    "temperature_mean",
-    "humidity_mean",
-    "radiation_global_mean",
-    "discharge_vol_obs",
-    "water_level_obs",
-]
-# Dates of the TARGET day in each split
-SPLITS = {
-    "train": ("1970-10-01", "1989-12-31"),
-    "val": ("1990-01-01", "1999-12-31"),
-    "test": ("2000-01-01", "2020-12-31"),
-}
 
 
 def load_station(station=STATION):
