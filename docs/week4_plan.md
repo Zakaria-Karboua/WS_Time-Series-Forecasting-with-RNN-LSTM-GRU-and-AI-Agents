@@ -39,9 +39,10 @@ Counts marked [checked] come from the real file, downloaded on 2026-12-29 (`pyth
 
 ## 4. Baselines
 All are fitted on 2008-2015 only, then kept fixed, like the networks.
+- **Constant:** the mean training variance, the same forecast every day. A model that does not beat it has learned nothing about calm and nervous periods.
 - **5-day average:** the average squared return of the last 5 days, at both horizons. Yesterday alone does not work: some returns are exactly zero, and QLIKE cannot score a forecast of zero.
-- **HAR:** linear regression on three averages of `r²`: last day, last 5 days, last 22 days. It is the "linear regression" of this project. We fit two versions, one that minimises the squared error and one that minimises QLIKE. For each horizon, we keep one on validation, with the same rule as the loss of the networks (section 5).
-- **GARCH(1,1):** `σ²_{t+1} = ω + α r_t² + β σ²_t` (after removing the mean return). Tomorrow's variance depends on today's shock and today's variance. For 5 days, average its forecasts of days 1 to 5.
+- **HAR:** linear regression on three averages of `r²`: last day, last 5 days, last 22 days. It is the "linear regression" of this project. We fit two versions, one that minimises the squared error and one that minimises QLIKE, with all coefficients at 0 or above. For each horizon, we keep the one with the lowest validation QLIKE.
+- **GARCH(1,1):** `σ²_{t+1} = ω + α r_t² + β σ²_t` with zero mean, because our target is the raw squared return. Tomorrow's variance depends on today's shock and today's variance. For 5 days, average its forecasts of days 1 to 5.
 - **Tool for GARCH:** the `arch` package, checked against our own few lines of the recursion.
 - **Floor for every model:** a forecast cannot be below the smallest 22-day variance of the training period. HAR could otherwise give a negative variance, and a forecast very close to zero makes QLIKE explode.
 
@@ -101,7 +102,7 @@ New files only, in `src/`, with the prefix `oil_`. A subfolder would break the i
 - `oil_config.py`: dates, horizons, window, seeds, folders
 - `oil_data.py`: download, gaps, returns, targets, windows, leakage checks
 - `oil_evaluate.py`: QLIKE, RMSE, intervals
-- `oil_baselines.py`: 5-day average, HAR (two versions), GARCH
+- `oil_baselines.py`: constant, 5-day average, HAR (two versions), GARCH
 - `oil_train.py`: networks, window and loss choice
 - `oil_agent.py`: tools and agent
 - `oil_final.py`: `val` for the rehearsal, `test` for the single run
@@ -119,7 +120,7 @@ New files only, in `src/`, with the prefix `oil_`. A subfolder would break the i
 
 ## 10. One week
 - **Day 1:** data, target, split, leakage checks. Update `CLAUDE.md` with the oil rules.
-- **Day 2:** scores and the three baselines on validation.
+- **Day 2:** scores and the baselines on validation.
 - **Day 3:** networks and MLP, window and loss chosen on validation, then written down.
 - **Day 4:** agent and its alert, on validation.
 - **Day 5:** full rehearsal on validation. Then, only after your yes, the single test run.

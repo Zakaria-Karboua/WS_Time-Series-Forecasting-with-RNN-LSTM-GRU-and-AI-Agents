@@ -33,7 +33,8 @@ Read `docs/work_plan.md`, `docs/week4_plan.md` and `docs/report_notes.md` at the
 - Fit scaling, baselines and the mean of the target on training only.
 - Networks and MLP: softplus output, target divided by its training mean.
 - Choose window (5, 10, 22) and loss (MSE, QLIKE) on validation, separately for each horizon. HAR: same choice of loss.
-- Baselines: 5-day average, HAR, GARCH(1,1). Scores: QLIKE first, then RMSE on the variance.
+- Baselines: constant, 5-day average, HAR, GARCH(1,1) with zero mean. Same floor for every model. Scores: QLIKE first, then RMSE on the variance.
+- HAR kept on validation: the QLIKE version, at both horizons. It is the reference for every gain.
 
 ## Git
 - The dataset is in `CAMELS_DE/` at the root. Never commit it.
@@ -46,5 +47,5 @@ Read `docs/work_plan.md`, `docs/week4_plan.md` and `docs/report_notes.md` at the
 
 ## Next steps
 Weeks 2 and 3 are done. The river test period has been scored once for the networks and once for the agent: do not run it again or tune on it.
-1. Week 4, day 2: scores and the three baselines on validation. Day 1 (data, target, split) is done.
+1. Week 4, day 3: networks and MLP, window and loss chosen on validation. Days 1 and 2 (data, scores, baselines) are done.
 2. Live demo: `notebooks/03_agent_demo.ipynb`, 1990-1999 only. It needs `checkpoints/` (`python src/final_test.py val`).

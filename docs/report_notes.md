@@ -379,6 +379,49 @@ Source: U.S. Energy Information Administration, Europe Brent Spot Price FOB, fil
 - One 5-day target by hand (2012-03-01): 1.268961 %², the same as the code. Volatility 1.126 % per day.
 - FRED has the same 9,157 prices, but its terms forbid machine learning, so we use EIA. [scratch comparison of the two files]
 
+### Day 2: baselines on validation
+[ours, `python src/oil_baselines.py`, 2026-12-29. Fitted on 2008-2015, scored on 2016-2019. Prices after 2019 are removed first. Files: `results/oil/baseline_*_val_h1.csv` and `_h5.csv`.]
+
+QLIKE and RMSE: lower is better. Gain: QLIKE of HAR minus QLIKE of the model, positive if the model is better. Interval from 10,000 draws of the 16 quarters. The year columns are QLIKE.
+
+**1 day ahead, 998 days**
+
+| Model | QLIKE | RMSE, %² | Gain over HAR, 95 % interval | 2016 | 2017 | 2018 | 2019 |
+|---|---|---|---|---|---|---|---|
+| Constant | 2.495 | 9.21 | -0.088 (-0.176 to -0.018) | 3.152 | 2.121 | 2.324 | 2.439 |
+| 5-day average | 2.876 | 9.56 | -0.469 (-0.662 to -0.297) | 3.456 | 2.444 | 2.788 | 2.866 |
+| HAR, squared error | 2.413 | 9.07 | -0.005 (-0.020 to +0.008) | 3.054 | 2.019 | 2.193 | 2.436 |
+| HAR, QLIKE | 2.407 | 9.06 | reference | 3.047 | 2.026 | 2.203 | 2.406 |
+| GARCH | 2.401 | 8.99 | +0.006 (-0.011 to +0.025) | 3.015 | 2.004 | 2.214 | 2.421 |
+
+**5 days ahead, 994 days**
+
+| Model | QLIKE | RMSE, %² | Gain over HAR, 95 % interval | 2016 | 2017 | 2018 | 2019 |
+|---|---|---|---|---|---|---|---|
+| Constant | 2.495 | 4.87 | -0.087 (-0.173 to -0.019) | 3.139 | 2.121 | 2.334 | 2.438 |
+| 5-day average | 2.881 | 5.62 | -0.473 (-0.662 to -0.317) | 3.533 | 2.421 | 2.642 | 2.982 |
+| HAR, squared error | 2.410 | 4.54 | -0.002 (-0.013 to +0.012) | 3.041 | 2.018 | 2.207 | 2.423 |
+| HAR, QLIKE | 2.408 | 4.57 | reference | 3.046 | 2.022 | 2.207 | 2.408 |
+| GARCH | 2.407 | 4.50 | +0.000 (-0.018 to +0.021) | 3.020 | 2.000 | 2.220 | 2.439 |
+
+| Fitted parameters | Constant | Last day | Last 5 days | Last 22 days |
+|---|---|---|---|---|
+| HAR, squared error, h = 1 | 0.793 | 0.037 | -0.233 | 1.034 |
+| HAR, QLIKE, h = 1 | 0.302 | 0.000 | 0.004 | 0.982 |
+| HAR, squared error, h = 5 | 0.888 | 0.005 | -0.203 | 1.015 |
+| HAR, QLIKE, h = 5 | 0.343 | 0.000 | 0.000 | 0.973 |
+
+- GARCH: omega 0.00939, alpha 0.04965, beta 0.95002, alpha + beta 0.99967. Constant: 4.77 %² (h = 1) and 4.78 %² (h = 5).
+- HAR kept: the QLIKE version at both horizons, but its gap with the other version (0.005 and 0.002) is not clear.
+- No clear difference between GARCH and HAR: both intervals contain 0. HAR clearly beats the constant and the 5-day average, and so does GARCH (over the constant: +0.094, interval +0.028 to +0.179 at h = 1; +0.088, +0.023 to +0.170 at h = 5). [GARCH intervals: scratch run of `gain_interval` on the saved forecasts]
+- The 5-day average is worse than the constant. Five returns are too few: with normal returns, an average of 5 days costs about 0.45 of QLIKE from noise alone, an average of 22 days about 0.05. [scratch calculation]
+- HAR uses almost only the 22-day average. One squared return is too noisy to have a weight of its own.
+- RMSE hardly separates the models at 1 day (8.99 to 9.56). One day, forecast on 2019-09-13 (target day 2019-09-16), gives about 16 % of the squared error of HAR, and five days give 41 %. [scratch check on the saved forecasts]
+- Floor: 0.274 %² (0.52 % per day). Only the 5-day average hits it, on 9 days at each horizon.
+- Checks: our GARCH equals arch (largest relative difference 9e-16 on 3,034 days). Changing all returns after day t changes 0 of 29,860 forecasts. Changing all returns after 2015 does not change any fitted parameter. All models have the same days.
+- The first variance of GARCH comes from arch, which uses the first 75 training returns. It is a fitted value, like omega, alpha and beta.
+- The HAR version was chosen on the same years as this table, so its score is slightly optimistic. With only 16 quarters, the intervals are approximate.
+
 ## 11. Limitations
 - **One river.** One easy catchment, chosen with a score from the test period. The conclusions may not hold elsewhere.
 - **No future weather.** The models do not know the rain after day t. With perfect weather, NSE at h = 7 goes from about 0.27 to 0.82 on validation, so this is the main limit at 7 days.
@@ -411,3 +454,4 @@ Source: U.S. Energy Information Administration, Europe Brent Spot Price FOB, fil
 - 2026-12-29: Week 2 and Week 3 reports added in `reports/week2/` and `reports/week3/`.
 - 2026-12-29: `src/report_checks.py` written. It reads saved forecasts only and reproduces the intervals, the first flood days and the 15 flood starts. Differences found with the first version of the reports, now corrected there: Week 2 gave 0.040 instead of 0.041 (GRU, h = 7) and said that no order between the networks is clear, but LSTM is better than RNN at h = 7; Week 3 gave "1 of 43" flood days at 7 days, a number from an early version of the agent (now 0 with the forecast, 4 with the top of the range).
 - 2026-12-29: Week 4, day 1: `src/oil_config.py` and `src/oil_data.py` written and checked. No baseline, no network and no score yet.
+- 2026-12-29: Week 4, day 2: `src/oil_evaluate.py` and `src/oil_baselines.py` written, checked and run on validation only. HAR with QLIKE kept as the reference. No network yet, and nothing computed on the test period.
