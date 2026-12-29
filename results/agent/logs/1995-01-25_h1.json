@@ -1,0 +1,179 @@
+{
+ "today": "1995-01-25",
+ "horizon": 1,
+ "target day": "1995-01-26",
+ "forecast": 19.285866246073347,
+ "spread": 1.887278270178883,
+ "lowest": 17.57247545263106,
+ "highest": 25.41225740183981,
+ "broken": {},
+ "river": {
+  "flow": 16.6,
+  "level": "high",
+  "trend": "falling",
+  "change %": -31.12033195020747,
+  "rain 3 days": 36.879999999999995,
+  "weather": "very wet"
+ },
+ "simple": {
+  "persistence": 16.6,
+  "usual for the date": 3.7089473684210525
+ },
+ "range": {
+  "low": 10.240065786284797,
+  "high": 29.03051385622064,
+  "networks disagree": true
+ },
+ "reasons": {
+  "average week": 2.678982395464455,
+  "effects": {
+   "discharge_vol_obs": 12.297738367305888,
+   "precipitation_mean": 4.341146216822636,
+   "temperature_mean": -0.20775269256649692,
+   "humidity_mean": 0.1672015602324547,
+   "radiation_global_mean": 0.008550398814410724
+  }
+ },
+ "worries": [
+  "high water",
+  "very wet days",
+  "the networks disagree more than usual"
+ ],
+ "similar": [
+  {
+   "day": "1980-02-03",
+   "flow": 19.9,
+   "flow after": 21.8
+  },
+  {
+   "day": "1977-02-10",
+   "flow": 13.2,
+   "flow after": 12.1
+  },
+  {
+   "day": "1984-02-09",
+   "flow": 12.8,
+   "flow after": 8.99
+  },
+  {
+   "day": "1974-10-25",
+   "flow": 14.7,
+   "flow after": 14.8
+  },
+  {
+   "day": "1986-12-21",
+   "flow": 10.1,
+   "flow after": 8.26
+  }
+ ],
+ "more_rain": 27.67968539831855,
+ "alert": "WARNING",
+ "confidence": "medium",
+ "steps": [
+  {
+   "tool": "check_data",
+   "why": "never trust data without a check",
+   "answer": {
+    "broken": {},
+    "unusual": []
+   },
+   "ms": 4.200699971988797
+  },
+  {
+   "tool": "describe_river",
+   "why": "know the situation",
+   "answer": {
+    "flow": 16.6,
+    "level": "high",
+    "trend": "falling",
+    "change %": -31.12033195020747,
+    "rain 3 days": 36.879999999999995,
+    "weather": "very wet"
+   },
+   "ms": 0.11269981041550636
+  },
+  {
+   "tool": "forecast",
+   "why": "the data can be used",
+   "answer": {
+    "forecast": 19.285866246073347,
+    "spread": 1.887278270178883,
+    "lowest": 17.57247545263106,
+    "highest": 25.41225740183981
+   },
+   "ms": 8.906800067052245
+  },
+  {
+   "tool": "simple_forecasts",
+   "why": "compare with simple forecasts",
+   "answer": {
+    "persistence": 16.6,
+    "usual for the date": 3.7089473684210525
+   },
+   "ms": 0.20810007117688656
+  },
+  {
+   "tool": "likely_range",
+   "why": "learn from past errors",
+   "answer": {
+    "low": 10.240065786284797,
+    "high": 29.03051385622064,
+    "networks disagree": true
+   },
+   "ms": 3.3732999581843615
+  },
+  {
+   "tool": "find_reasons",
+   "why": "explain the forecast",
+   "answer": {
+    "average week": 2.678982395464455,
+    "effects": {
+     "discharge_vol_obs": 12.297738367305888,
+     "precipitation_mean": 4.341146216822636,
+     "temperature_mean": -0.20775269256649692,
+     "humidity_mean": 0.1672015602324547,
+     "radiation_global_mean": 0.008550398814410724
+    }
+   },
+   "ms": 9.254199918359518
+  },
+  {
+   "tool": "find_similar_weeks",
+   "why": "high water, very wet days, the networks disagree more than usual",
+   "answer": [
+    {
+     "day": "1980-02-03",
+     "flow": 19.9,
+     "flow after": 21.8
+    },
+    {
+     "day": "1977-02-10",
+     "flow": 13.2,
+     "flow after": 12.1
+    },
+    {
+     "day": "1984-02-09",
+     "flow": 12.8,
+     "flow after": 8.99
+    },
+    {
+     "day": "1974-10-25",
+     "flow": 14.7,
+     "flow after": 14.8
+    },
+    {
+     "day": "1986-12-21",
+     "flow": 10.1,
+     "flow after": 8.26
+    }
+   ],
+   "ms": 4.0559000335633755
+  },
+  {
+   "tool": "what_if_more_rain",
+   "why": "high water, very wet days, the networks disagree more than usual",
+   "answer": 27.67968539831855,
+   "ms": 4.424999933689833
+  }
+ ]
+}

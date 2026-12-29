@@ -1,0 +1,11 @@
+Fault,Method,Answers %,RMSE
+rain missing today,Agent,100.0,0.8302286706364858
+rain missing today,"GRU, plain call",0.0,
+flow missing today,Agent,100.0,1.5144420199869026
+flow missing today,"GRU, plain call",0.0,
+flow sensor at -5,Agent,100.0,1.5144420199869026
+flow sensor at -5,"GRU, plain call",100.0,7.46755283346724
+temperature sensor at 99,Agent,100.0,0.5069873190887826
+temperature sensor at 99,"GRU, plain call",100.0,6.377308655446045
+flow missing all week,Agent,100.0,2.5522238588118062
+flow missing all week,"GRU, plain call",0.0,

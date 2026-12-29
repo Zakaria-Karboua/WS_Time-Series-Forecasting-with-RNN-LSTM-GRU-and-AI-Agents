@@ -163,7 +163,115 @@ Chosen setting, per network (mean ± standard deviation over 5 seeds):
 - Figures and table: `notebooks/02_results.ipynb`.
 
 ## 7. AI agent (Week 3)
-- [to run]
+- Decision: option A, an agent in pure Python that uses our trained networks, compared with the plain model call. An LLM forecasting by itself (option B, free API) is extra work for the end. To confirm with Dr. Bouchemha. [ours, 2026-12-29]
+- `src/tools.py`: data check, river state, forecast (mean of the 15 networks), simple forecasts, likely range, reasons (Shapley values, see below), similar weeks of 1970-1989, what if 20 mm more rain fell.
+- `src/agent.py`: observe, act, decide if the day needs a closer look, set alert and confidence, explain, log every step in `results/agent/logs/`.
+- The agent does not switch between networks: on validation no network was best in every river state.
+- No future data: with all values after "today" replaced by 999, 8 of 8 reports were unchanged. The likely range uses only past forecasts whose result was already known.
+- Broken data (missing, negative or impossible values): it repairs them (average for rain, last good value for the rest), says so, gives low confidence and no range. If the flow is broken all week, it uses the usual flow of the date. The repair rules were chosen on validation; the first version dropped the networks and was worse.
+
+Agent on validation, rules tuned on 1991-1994 and checked on 1995-1999 (1990 has too few past forecasts for a range). Not the benchmark. [ours, check script run on every day, 2026-12-29]
+
+| Check, h = 1 | 1991-1994 | 1995-1999 |
+|---|---|---|
+| Observation inside the likely range (goal 80 %) | 80 % | 81 % |
+| The same, on days when the networks disagree | 78 % | 77 % |
+| RMSE when confidence is high (m³/s) | 0.50 | 0.56 |
+| RMSE when confidence is medium (m³/s) | 1.66 | 2.92 |
+| Flood days (18.5 m³/s or more) with a warning or a watch | 16 of 17 | 26 of 29 |
+| Warnings that were right | 15 of 15 | 23 of 26 |
+| Persistence rule: floods caught / warnings given | 10 / 17 | 20 / 29 |
+
+- h = 7: the range holds 77 % and 80 % of the time, but flood alerts would have caught 1 of 43 flood days, so the agent gives none and never claims high confidence. These two limits were set by looking at all of 1991-1999, so they have no separate check.
+- 18.5 m³/s is the 99th percentile of 1970-1989, our own limit, not an official alert level.
+- Known weakness: on 1998-09-14 (76 mm of rain in 3 days) it forecast 29.3 with a range of 23.2 to 36.6; 51.1 m³/s was observed. The warning was given, the size was too low.
+
+### Are the agent's reasons true? (step 3.3)
+[ours, `python src/explain.py`, validation 1990-1999, 2026-12-29]
+
+- Method: Shapley values. Start from an average week, add the 5 real inputs in all 120 orders, and average what each one changes. The reasons add up exactly to the forecast minus the forecast for an average week.
+- This replaced a first version (remove one input at a time): its reasons did not add up, with a typical gap of 10 % at h = 1 and 35 % at h = 7. [ours, separate check script]
+
+| Input | NSE lost when shuffled, h=1 | Average reason, h=1 (m³/s) | Daily agreement, h=1 | NSE lost, h=7 | Average reason, h=7 (m³/s) | Daily agreement, h=7 |
+|---|---|---|---|---|---|---|
+| River's own flow | 1.645 | 2.347 | 0.94 | 0.275 | 1.404 | 0.93 |
+| Rain | 0.168 | 0.354 | 0.92 | 0.041 | 0.462 | 0.86 |
+| Temperature | 0.022 | 0.129 | 0.88 | 0.071 | 0.639 | 0.90 |
+| Sunlight | 0.010 | 0.070 | 0.87 | 0.020 | 0.268 | 0.75 |
+| Air humidity | 0.001 | 0.035 | 0.85 | 0.019 | 0.276 | 0.85 |
+
+- Permutation importance (NSE lost, 10 shuffles) and the agent's reasons give the same order at h = 1, and the same first three at h = 7.
+- Daily agreement: correlation between the agent's reason and a second measure that uses other real weeks instead of the average week. The main reason has the same sign in both on 92 % (h = 1) and 97 % (h = 7) of days.
+- Reality check: when the agent says rain adds 1 m³/s or more, the river really rose on 90 % of 213 days at h = 1 (29 % on all days), and on 59 % of 157 days at h = 7 (40 % on all days).
+- Limit: these checks show that the reasons describe what the networks use. They do not prove a physical cause. Inputs are also linked to each other (rain and humidity).
+
+### Benchmark, rehearsal on validation (step 3.4)
+[ours, `python src/benchmark.py val`, target days 1991-01-08 to 1999-12-31, 3,280 days, 2026-12-29]
+
+- Rules fixed before the test: every day is used; "GRU, plain call" is the mean result of the 5 GRUs, each used alone, without any data check; broken data use 200 random days (seed 0), 1 day ahead.
+
+| Method | h | NSE | KGE | RMSE (m³/s) |
+|---|---|---|---|---|
+| Agent | 1 | 0.934 | 0.952 | 1.070 |
+| GRU, plain call | 1 | 0.933 | 0.955 | 1.078 |
+| Persistence | 1 | 0.759 | 0.879 | 2.051 |
+| Agent | 7 | 0.282 | 0.325 | 3.538 |
+| GRU, plain call | 7 | 0.272 | 0.332 | 3.562 |
+| Persistence | 7 | -0.218 | 0.398 | 4.608 |
+
+| Flood days, h = 1 (43 in total) | Caught | False alarms |
+|---|---|---|
+| Agent, warning | 36 | 3 |
+| Agent, warning or watch | 40 | 19 |
+| GRU, plain call | 36.8 | 3.4 |
+| Persistence | 28 | 15 |
+
+| Broken data, h = 1 | Agent RMSE | GRU, plain call |
+|---|---|---|
+| Rain missing today | 2.742 | no answer |
+| Flow missing today | 2.447 | no answer |
+| Flow sensor at -5 | 2.447 | 8.184 |
+| Temperature sensor at 99 | 1.631 | 6.558 |
+| Flow missing all week | 4.338 | no answer |
+
+- On normal days the agent is not clearly more accurate than the plain GRU: its small gain comes from averaging 15 networks. What it adds is the range, the confidence, the watch level, the explanation and the handling of broken data.
+- The likely range holds 80.6 % (h = 1) and 78.7 % (h = 7) of the time. Time: 19 ms per forecast against 1 ms.
+- These years were also used to build the agent, so the test period below is the fair comparison.
+
+### Benchmark on the test period, 2000 to 2020 (done once)
+[ours, `python src/benchmark.py test`, 7,671 days, 2026-12-29; same code and rules as the rehearsal]
+
+| Method | h | NSE | KGE | RMSE (m³/s) |
+|---|---|---|---|---|
+| Agent | 1 | 0.947 | 0.969 | 0.871 |
+| GRU, plain call | 1 | 0.945 | 0.967 | 0.893 |
+| Persistence | 1 | 0.819 | 0.909 | 1.617 |
+| Agent | 7 | 0.318 | 0.395 | 3.138 |
+| GRU, plain call | 7 | 0.310 | 0.404 | 3.157 |
+| Persistence | 7 | -0.135 | 0.432 | 4.048 |
+
+| Flood days, h = 1 | Caught, of 72 | False alarms | First days of a flood caught, of 32 |
+|---|---|---|---|
+| Agent, warning | 53 | 13 | 15 |
+| Agent, warning or watch | 68 | 61 | 28 |
+| GRU, plain call (mean of 5) | 55.6 | 15 | 18 |
+| Persistence | 40 | 32 | 0, by definition |
+
+| Broken data, h = 1 (200 random days) | Agent RMSE | GRU, plain call |
+|---|---|---|
+| Rain missing today | 0.830 | no answer |
+| Flow missing today | 1.514 | no answer |
+| Flow sensor at -5 | 1.514 | 7.468 |
+| Temperature sensor at 99 | 0.507 | 6.377 |
+| Flow missing all week | 2.552 | no answer |
+
+- Accuracy: the gain over the plain GRU is small but steady: better in 17 of 21 years at both horizons; NSE gain, 95 % interval from resampling years, 0.0005 to 0.0053 (h = 1) and 0.004 to 0.012 (h = 7). [intervals and first flood days: separate check script]
+- This gain comes from averaging networks, not from the agent's decisions: the plain average of the 5 GRUs already gives 0.947 at h = 1 and 0.314 at h = 7.
+- Likely range (goal 80 %): 81.5 % (h = 1) and 80.4 % (h = 7). RMSE is 0.55 with high confidence and 1.75 with medium confidence at h = 1.
+- Warnings alone catch slightly fewer floods than the plain GRU (53 against 55.6). The watch level adds 15 flood days for 48 more false alarms.
+- 4 of 72 flood days had no alert: 2000-01-31, 2002-02-26, 2005-02-12 and 2015-01-10. All four had medium confidence.
+- Largest flood, 2002-01-28 (54.0 m³/s): forecast 52.7, range 42.8 to 70.1, WARNING.
+- Time: 32 ms per forecast against 2 ms.
 
 ## 8. Extension (Week 4)
 - Finance or 5G: not decided.
@@ -181,3 +289,7 @@ Chosen setting, per network (mean ± standard deviation over 5 seeds):
 - 2026-12-28: Step 2.5: 240 trainings on validation; 7-day window without water level fixed for the networks. `src/tune.py` and `src/summarise_tuning.py` written.
 - 2026-12-28: Step 2.6: `src/final_test.py` written and rehearsed on validation. The test period has not been scored.
 - 2026-12-28: Step 2.6 done: test period scored once with the settings fixed in step 2.5. `notebooks/02_results.ipynb` written.
+- 2026-12-29: Steps 3.1 and 3.2: `src/tools.py` and `src/agent.py` written and checked on validation dates only.
+- 2026-12-29: Step 3.3: `src/explain.py` written; the agent's reasons changed to Shapley values and checked on validation.
+- 2026-12-29: Step 3.4: `src/benchmark.py` written and rehearsed on validation. The agent has not been run on the test period.
+- 2026-12-29: Step 3.4 done: the agent benchmark was run once on 2000-2020, with the code unchanged since the rehearsal.

@@ -1,0 +1,177 @@
+{
+ "today": "1994-07-20",
+ "horizon": 1,
+ "target day": "1994-07-21",
+ "forecast": 0.12953069558884514,
+ "spread": 0.10627879779592488,
+ "lowest": 0.0,
+ "highest": 0.24067092363737075,
+ "broken": {},
+ "river": {
+  "flow": 0.28,
+  "level": "low",
+  "trend": "rising",
+  "change %": 55.55555555555558,
+  "rain 3 days": 12.290000000000001,
+  "weather": "wet"
+ },
+ "simple": {
+  "persistence": 0.28,
+  "usual for the date": 1.2815789473684212
+ },
+ "range": {
+  "low": 0.10587943612301559,
+  "high": 0.18012973663820833,
+  "networks disagree": false
+ },
+ "reasons": {
+  "average week": 2.678982395464455,
+  "effects": {
+   "discharge_vol_obs": -2.232687533878177,
+   "precipitation_mean": -0.2692513200575466,
+   "radiation_global_mean": -0.028141440995777298,
+   "humidity_mean": -0.025740693453925007,
+   "temperature_mean": 0.00636928850981878
+  }
+ },
+ "worries": [
+  "the river is rising"
+ ],
+ "similar": [
+  {
+   "day": "1982-08-09",
+   "flow": 0.16,
+   "flow after": 0.13
+  },
+  {
+   "day": "1972-07-26",
+   "flow": 0.3,
+   "flow after": 0.23
+  },
+  {
+   "day": "1981-07-15",
+   "flow": 0.23,
+   "flow after": 0.25
+  },
+  {
+   "day": "1985-07-21",
+   "flow": 0.58,
+   "flow after": 0.48
+  },
+  {
+   "day": "1979-06-16",
+   "flow": 0.41,
+   "flow after": 0.39
+  }
+ ],
+ "more_rain": 1.5823924739095399,
+ "alert": "none",
+ "confidence": "high",
+ "steps": [
+  {
+   "tool": "check_data",
+   "why": "never trust data without a check",
+   "answer": {
+    "broken": {},
+    "unusual": []
+   },
+   "ms": 4.050099989399314
+  },
+  {
+   "tool": "describe_river",
+   "why": "know the situation",
+   "answer": {
+    "flow": 0.28,
+    "level": "low",
+    "trend": "rising",
+    "change %": 55.55555555555558,
+    "rain 3 days": 12.290000000000001,
+    "weather": "wet"
+   },
+   "ms": 0.11070002801716328
+  },
+  {
+   "tool": "forecast",
+   "why": "the data can be used",
+   "answer": {
+    "forecast": 0.12953069558884514,
+    "spread": 0.10627879779592488,
+    "lowest": 0.0,
+    "highest": 0.24067092363737075
+   },
+   "ms": 8.270400110632181
+  },
+  {
+   "tool": "simple_forecasts",
+   "why": "compare with simple forecasts",
+   "answer": {
+    "persistence": 0.28,
+    "usual for the date": 1.2815789473684212
+   },
+   "ms": 0.18339999951422215
+  },
+  {
+   "tool": "likely_range",
+   "why": "learn from past errors",
+   "answer": {
+    "low": 0.10587943612301559,
+    "high": 0.18012973663820833,
+    "networks disagree": false
+   },
+   "ms": 2.7342999819666147
+  },
+  {
+   "tool": "find_reasons",
+   "why": "explain the forecast",
+   "answer": {
+    "average week": 2.678982395464455,
+    "effects": {
+     "discharge_vol_obs": -2.232687533878177,
+     "precipitation_mean": -0.2692513200575466,
+     "radiation_global_mean": -0.028141440995777298,
+     "humidity_mean": -0.025740693453925007,
+     "temperature_mean": 0.00636928850981878
+    }
+   },
+   "ms": 9.109799982979894
+  },
+  {
+   "tool": "find_similar_weeks",
+   "why": "the river is rising",
+   "answer": [
+    {
+     "day": "1982-08-09",
+     "flow": 0.16,
+     "flow after": 0.13
+    },
+    {
+     "day": "1972-07-26",
+     "flow": 0.3,
+     "flow after": 0.23
+    },
+    {
+     "day": "1981-07-15",
+     "flow": 0.23,
+     "flow after": 0.25
+    },
+    {
+     "day": "1985-07-21",
+     "flow": 0.58,
+     "flow after": 0.48
+    },
+    {
+     "day": "1979-06-16",
+     "flow": 0.41,
+     "flow after": 0.39
+    }
+   ],
+   "ms": 3.9423000998795033
+  },
+  {
+   "tool": "what_if_more_rain",
+   "why": "the river is rising",
+   "answer": 1.5823924739095399,
+   "ms": 4.42740018479526
+  }
+ ]
+}

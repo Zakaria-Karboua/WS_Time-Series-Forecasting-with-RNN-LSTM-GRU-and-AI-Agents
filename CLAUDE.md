@@ -32,5 +32,5 @@ Read `docs/work_plan.md` and `docs/report_notes.md` at the start of a session, i
 
 ## Next steps
 Week 2 is done. The test period has been scored once: do not run it again or tune on it.
-1. Week 3: ask Dr. Bouchemha what the AI agent is compared with, then build it.
+1. Week 3: agent in pure Python (option A), compared with the plain model call. `src/tools.py`, `src/agent.py` and `src/explain.py` are written. `src/benchmark.py` was run once on the test period: do not run it again or tune the agent on it. Next: the demo notebook (step 3.5). Build on 1990-1999 only.
 2. Week 4: choose finance or 5G.

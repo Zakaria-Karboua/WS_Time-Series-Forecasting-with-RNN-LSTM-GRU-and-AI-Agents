@@ -1,0 +1,5 @@
+Method,Flood days,Caught,False alarms
+"Agent, warning",43,36.0,3.0
+"Agent, warning or watch",43,40.0,19.0
+"GRU, plain call",43,36.8,3.4
+Persistence,43,28.0,15.0
