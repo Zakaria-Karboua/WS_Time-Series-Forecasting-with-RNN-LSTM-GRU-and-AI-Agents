@@ -341,15 +341,31 @@ MLP: one hidden layer of 64 units, same inputs, same training days, same early s
 - The 80 % is true on average, not on the days that matter most. When the flow is about to rise fast, the range holds about half the time at h = 1 and a quarter of the time at h = 7, and every miss is too low.
 - These days are chosen by their result, so some loss is expected for any method. When the rise has already started, the range works normally.
 
-## 9. Extension (Week 4)
+## 9. Demo notebook (step 3.5)
+[ours, `notebooks/03_agent_demo.ipynb`, 1990-1999 only, one day ahead, 2026-12-29. The table reads the validation files in `results/agent/`.]
+
+| Part | Today | Forecast | Likely range | Observed next day | Message |
+|---|---|---|---|---|---|
+| Calm day | 1994-07-20 | 0.13 | 0.11 to 0.18 | 0.19 | High confidence, very small miss |
+| Good warning | 1994-04-12 | 24.2 | 14.5 to 33.4 | 32.2 | Flow was 6.7 today, flood limit 18.5 |
+| Failure | 1998-09-14 | 29.3 | 23.2 to 36.6 | 51.1 | Warning correct, size far too low |
+| Broken data | 1994-04-12, flow removed | 20.3 | none | 32.2 | Repaired, low confidence, warning kept |
+
+Flows in m³/s.
+
+- The good warning is one of the best cases, not a typical one: of 15 flood starts in 1991-1999, 5 had both a warning and a range that held.
+- New weakness found while preparing the demo: with very heavy rain, more rain no longer raises the forecast (1994-04-12: 72 mm, then 20 mm more gives 23.7 instead of 24.2). The training years have one day with 60 mm or more. [scratch check, 3,652 validation days: 20 mm more lowers the forecast on 11 days]
+
+## 10. Extension (Week 4)
 - Finance or 5G: not decided.
 
-## 10. Limitations
+## 11. Limitations
 - **One river.** One easy catchment, chosen with a score from the test period. The conclusions may not hold elsewhere.
 - **No future weather.** The models do not know the rain after day t. With perfect weather, NSE at h = 7 goes from about 0.27 to 0.82 on validation, so this is the main limit at 7 days.
 - **Small value of memory.** A simple MLP is close to RNN, LSTM and GRU. The study does not show a clear benefit of recurrent networks on this river.
 - **Likely range.** It holds about 80 % of the time on average, but only 49 % (h = 1) and 23 % (h = 7) of the time when the flow rises over 5 m³/s, always too low.
 - **Broken data.** The agent is much better than a GRU with no repair, but not better than a GRU with a one-line repair. The faults are artificial, one input at a time.
+- **Very heavy rain.** Training has only one day with 60 mm or more. Above that, more rain does not raise the forecast, so the largest floods are probably underestimated.
 - **Floods.** Few flood days (50 in 1990-1999, 72 in 2000-2020). The limit of 18.5 m³/s is ours, not official. Daily data miss flash floods.
 - **Reasons.** They describe what the networks use, not physical causes.
 - **Validation scores are optimistic** for the networks and the MLP: early stopping and settings used the same years.
@@ -371,3 +387,4 @@ MLP: one hidden layer of 64 units, same inputs, same training days, same early s
 - 2026-12-29: Step 3.4 done: the agent benchmark was run once on 2000-2020, with the code unchanged since the rehearsal.
 - 2026-12-29: Shared settings moved to `src/config.py`; validation scores unchanged.
 - 2026-12-29: `src/extra_checks.py` written and run on validation: MLP, perfect weather, broken data with a simple repair, range when the flow rises. Limitations rewritten.
+- 2026-12-29: Step 3.5 done: `notebooks/03_agent_demo.ipynb` written and run from top to bottom without errors, on validation days only. It takes about 6 seconds, or 22 seconds the first time. Week 3 is finished.

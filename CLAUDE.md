@@ -31,6 +31,6 @@ Read `docs/work_plan.md` and `docs/report_notes.md` at the start of a session, i
 - Linear regression: 7-day window, with water level.
 
 ## Next steps
-Week 2 is done. The test period has been scored once: do not run it again or tune on it.
-1. Week 3: agent in pure Python (option A), compared with the plain model call. `src/tools.py`, `src/agent.py` and `src/explain.py` are written. `src/benchmark.py` was run once on the test period: do not run it again or tune the agent on it. Next: the demo notebook (step 3.5). Build on 1990-1999 only.
-2. Week 4: choose finance or 5G.
+Weeks 2 and 3 are done. The test period has been scored once for the networks and once for the agent: do not run it again or tune on it.
+1. Week 4: choose finance or 5G. Not started: wait for the students' decision.
+2. Live demo: `notebooks/03_agent_demo.ipynb`, 1990-1999 only. It needs `checkpoints/` (`python src/final_test.py val`).
