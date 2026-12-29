@@ -52,6 +52,7 @@ Read `docs/work_plan.md`, `docs/week4_plan.md` and `docs/report_notes.md` at the
 - The dataset is in `CAMELS_DE/` at the root. Never commit it.
 - Small commits with clear messages. Show the diff and ask before committing or pushing.
 - After each step, update `docs/report_notes.md` with the result and where it came from.
+- After each step, also update `docs/final_report_points.md`, and keep it to one page.
 
 ## River settings fixed on validation (step 2.5)
 - Networks: 7-day window, without water level, 5 seeds. Do not change them after seeing a test score.

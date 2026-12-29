@@ -548,6 +548,65 @@ Gain over GJR-GARCH in QLIKE, with its 95 % interval. Positive: better than GJR-
 - **It will be scored in the single test run**, with the other models, as a reference.
 - Checks: changing all returns after day t changes 0 of 41,804 forecasts of the simple models, and all the targets. Changing all returns after 2015 does not change any fitted parameter. Our GJR-GARCH equals arch (largest relative difference 9e-16). All the other saved scores and forecasts are identical, digit for digit.
 
+### 3 January step, part 1: the tools of the agent
+[ours, `python src/auto_tools.py`, 2026-12-29. Validation only, nothing is saved. No agent, no report and no log yet.]
+
+`src/auto_tools.py`: data check and repair, choice rule, likely range, reasons, what if, alert. The tools only call `forecast`. All that is special about a series is in its card. The loaders of the cards now take the last allowed day, with the end of validation as default. This was tried with an earlier day only, never with a test day.
+
+**Choice rule**, applied for the first time with the networks. Gap: mean loss minus the mean loss of the best model (QLIKE for oil, squared error for the river).
+
+| Series | h | Best | Kept | Gap of the kept model, 95 % interval | Model just before it in the list |
+|---|---|---|---|---|---|
+| Oil | 1 | LSTM | **GARCH** | 0.022 (-0.005 to 0.049) | HAR: 0.028 (0.008 to 0.047) |
+| Oil | 5 | MLP | **MLP** | 0 | GARCH: 0.026 (0.003 to 0.048) |
+| DE214030 | 1 | GRU | **MLP** | 0.210 (-0.119 to 0.581) | Linear regression: 1.169 (0.403 to 2.052) |
+| DE214030 | 7 | LSTM | **MLP** | 0.212 (-0.053 to 0.494) | Linear regression: 0.572 (0.262 to 0.881) |
+
+- "Kept" means not clearly worse than the best. It does not mean equally good.
+- Oil at 5 days is close: the interval of GARCH starts at 0.003, and the scores of the networks are optimistic (early stopping and settings used these years).
+- River blocks are the years of the TARGET day. With the year of the forecast day, the last days of 1989 would be an 11th block.
+- The intervals are the same as with `gain_interval` of day 2 (difference below 1e-15). [scratch check]
+
+**Reasons.** 100 days x every model x 4 cases: the reasons add up to the shown forecast minus the neutral forecast, largest gap 4e-13. For linear regression, Shapley values are known exactly (weight x distance to the mean): same values, gap 4e-14 on 16 days. [scratch check]
+- Average size for the kept models. Oil, h = 1 (GARCH): older days 0.48, rest of the week 0.15, today 0.05 % per day. Oil, h = 5 (MLP): 0.32, 0.10, 0.06. River, h = 1 (MLP): flow 2.33, rain 0.35, the others 0.16 or less. River, h = 7 (MLP): flow 1.60, temperature 0.49, humidity 0.43, rain 0.40, sunlight 0.25 m³/s.
+- **A neutral day is rather calm for oil.** The average move of training is 1.49 %, but the average volatility is 2.19 %, because large moves count more in a variance. So the neutral forecast is 1.55 (GARCH) and 1.86 % per day (MLP, h = 5).
+- "Up one day, down the next" does not say which one is today. We chose up. With down, the neutral forecast of the MLP is 0.08 % per day higher. [scratch check]
+- The constant and climatology have reasons of 0, and "what if" changes nothing, as expected.
+
+**Likely range** (goal 80 %). None before 250 past forecasts with a known result.
+
+| Series, model | h | Days | Inside, all days | Days with a jump | Inside | Above |
+|---|---|---|---|---|---|---|
+| Oil, GARCH | 1 | 748 | 78.3 % | 44 | 0.0 % | 100.0 % |
+| Oil, MLP | 5 | 740 | 78.0 % | 13 | 0.0 % | 100.0 % |
+| DE214030, MLP | 1 | 3,402 | 78.2 % | 41 | 39.0 % | 58.5 % |
+| DE214030, MLP | 7 | 3,396 | 76.2 % | 169 | 13.0 % | 87.0 % |
+
+- Jump, defined before looking at the results. River: the flow rises over 5 m³/s from today to the target day, as in Week 3. Oil: the volatility is at least 2 times that of the last 22 days.
+- For oil, 0 % is almost a consequence of this definition: the top of the range is usually 1.6 (h = 1) or 1.4 times (h = 5) the forecast, below 2 times. The message is still true: the range never covers a sudden jump.
+- At 1 day, the oil range usually goes from 0.09 to 1.57 times the forecast. It says little.
+- Only known results are used: replacing all values after day t changes 0 of 8,286 ranges. The check can fail: with one unknown result allowed, 13 of 84 ranges change. [scratch check]
+
+**Alerts.** Oil 5 days ahead, limit 3.28 % per day. River 1 day ahead, limit 18.5 m³/s. A first day is a high day after a day that is not high.
+
+| Series | Days | Alert | High days caught | First days caught | False alarms |
+|---|---|---|---|---|---|
+| Oil | all, 994 | high | 15 of 76 | 2 of 23 | 15 |
+| Oil | all, 994 | high or watch | 34 of 76 | 7 of 23 | 126 |
+| Oil | with a range, 740 | high | 0 of 31 | 0 of 11 | 0 |
+| Oil | with a range, 740 | high or watch | 19 of 31 | 5 of 11 | 111 |
+| DE214030 | all, 3,652 | high | 37 of 50 | 7 of 19 | 5 |
+| DE214030 | all, 3,652 | high or watch | 43 of 50 | 12 of 19 | 24 |
+
+- **The oil alert is weak.** All its "high" alerts are in the first 254 days, in a period that was already nervous. After that, no forecast reaches the limit. Watch finds more high days, but 111 of its 130 alerts are false.
+- This is not special to the MLP: at the same limit, no model catches more than 17 of 76 high days, or more than 2 of 23 first days. [scratch check]
+- The river alert is close to Week 3 on the same 50 flood days (agent: 39 caught, 6 false alarms).
+
+**Broken data.** Each input is missing, too low or too high, today, 3 days ago or for 7 days, on 20 days. All 2,520 cases are found, repaired and reported, and give a forecast without a range. No other value moves. Also found: a day written twice and, for the river, an absent day. A value never seen in training is kept and reported. The real data have 0 broken values.
+- Impossible, river: further than one training range outside the training values, as in Week 3.
+- Impossible, oil: a price 10 times higher or lower than the day before. The river rule would remove every move over about 52 %, which can be a real crisis.
+- An older repair, before the last 22 (oil) or 7 days (river), is reported but the range stays.
+
 ## 11. Limitations
 - **One river.** One easy catchment, chosen with a score from the test period. The conclusions may not hold elsewhere.
 - **No future weather.** The models do not know the rain after day t. With perfect weather, NSE at h = 7 goes from about 0.27 to 0.82 on validation, so this is the main limit at 7 days.
@@ -559,6 +618,8 @@ Gain over GJR-GARCH in QLIKE, with its 95 % interval. Positive: better than GJR-
 - **Reasons.** They describe what the networks use, not physical causes.
 - **Validation scores are optimistic** for the networks and the MLP: early stopping and settings used the same years.
 - **Oil: networks and simple models do not see the same thing.** The networks receive the sign of the return, HAR and GARCH(1,1) do not. GJR-GARCH also sees it, and no network clearly beats it on validation. So we have no proof that a network is needed.
+- **Oil alert.** On validation, "high" catches 15 of 76 high days and 2 of 23 first days, all in early data. It follows a crisis, it does not announce it.
+- **Range of the general agent.** It holds 76 to 78 % of the time instead of 80 %. When the target jumps: 39 % (h = 1) and 13 % (h = 7) for the river, 0 % for oil, where a jump is by definition close to the top of the range or above.
 - **The test period has been used once** for the models and once for the agent. The extra checks have no test score.
 
 ## Log
@@ -585,3 +646,4 @@ Gain over GJR-GARCH in QLIKE, with its 95 % interval. Positive: better than GJR-
 - 2026-12-29: Week 4, 30 December step: 22-day average added to `src/oil_baselines.py`; `src/auto_cards.py`, `src/auto_models.py` and `src/auto_checks.py` written and checked on validation only. `CLAUDE.md` updated with the rules of the general agent. No network and no agent yet.
 - 2026-12-29: Week 4, 31 December step: `src/auto_train.py` and `src/oil_tables.py` written, networks added to both cards, `src/auto_checks.py` extended. DE214030 matches Week 2, then 160 oil trainings on validation only. Kept: 22 days and QLIKE at both horizons. The choice rule is not applied yet, and nothing was computed on the test period.
 - 2026-12-29: Week 4: GJR-GARCH added to `src/oil_baselines.py` and to the tables as a reference, validation only. It is not in the card. The agent, its list and its rule do not change.
+- 2026-12-29: Week 4, 3 January step, part 1: `src/auto_tools.py` written, and the cards extended (blocks, unit shown, limits, repair, alert, groups, what if, last day to load). Checked on validation only. The choice rule keeps GARCH and MLP for oil, MLP and MLP for DE214030. No agent yet, and nothing computed on the test period.
