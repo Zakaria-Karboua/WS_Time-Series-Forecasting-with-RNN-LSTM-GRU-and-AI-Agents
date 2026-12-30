@@ -38,6 +38,7 @@ We built one agent that forecasts any daily series described by a short card. It
 - This river is easier: persistence already has 0.948 at 1 day (0.765 on the first river). The agent removes 58 % of its squared error (68 % on the first river).
 - Its flood alert: 28 of 31 high days, but only 5 floods. "Already high today" catches 26.
 - Oil alert: "high" catches 15 of 76 high days and 2 of 23 first days. It follows a crisis, it does not announce it.
+- What we expect on the test periods was written before the runs, with what would confirm or contradict each choice (`report_notes.md`).
 
 ## To fill
 - [ ] Test scores: oil

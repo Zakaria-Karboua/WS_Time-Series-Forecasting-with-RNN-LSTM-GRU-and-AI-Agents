@@ -758,6 +758,91 @@ Gain over GJR-GARCH in QLIKE, with its 95 % interval. Positive: better than GJR-
 - It does **not** prove that the MLP is as good as the GRU or the RNN, only that it is not clearly worse.
 - The river is not a random choice: it was our backup station, picked in Week 1 with its benchmark score on the test period (NSE 0.949). So it is probably an easier river than average.
 
+### What we expect on the test period
+[ours, written on 2026-12-30, before any test run of oil or DE215050. Only validation results are used. Nothing was computed on a test period. Gains from `results/auto/<series>/final/val_gains.csv`. Those over the simplest model, and over the best model of validation, are a scratch run of `mean_interval` on the saved validation forecasts.]
+
+**Already fixed on validation**
+
+| Series | h | Model of the agent | Test period |
+|---|---|---|---|
+| Oil | 1 | GARCH | 2020-01-01 to 2026-09-30, 27 quarters |
+| Oil | 5 | MLP, 22 days, QLIKE, mean of 5 seeds | the same |
+| DE215050 | 1 and 7 | MLP, 7 days, MSE, mean of 5 seeds | 2000-01-01 to 2020-12-31, 21 years |
+
+**How we will read each comparison.** Gain: mean loss of the other model minus mean loss of the agent's model (QLIKE for oil, squared error for the river). Positive: the agent's model is better. The interval draws whole quarters or years.
+
+| Result on the test period | We will write |
+|---|---|
+| Gain above 0, and the interval does not contain 0 | **confirmed** |
+| The interval contains 0 | **not decided**. We give the sign, but we do not call it a win or a loss |
+| Gain below 0, and the interval does not contain 0 | **contradicted** |
+
+**The comparisons that matter**
+
+| Series, h | Agent's model against | Gain on validation, 95 % interval | What we expect on the test period |
+|---|---|---|---|
+| Oil, 1 | Constant (simplest) | +0.094 (+0.028 to +0.179) | confirmed |
+| Oil, 1 | HAR | +0.006 (-0.011 to +0.025) | not decided |
+| Oil, 1 | GJR-GARCH | -0.017 (-0.037 to +0.002) | below 0, perhaps clearly |
+| Oil, 5 | Constant (simplest) | +0.113 (+0.050 to +0.196) | confirmed |
+| Oil, 5 | HAR | +0.026 (+0.012 to +0.040) | above 0 but smaller, perhaps not decided |
+| Oil, 5 | GARCH | +0.026 (+0.003 to +0.048) | above 0 but smaller, probably not decided |
+| Oil, 5 | GJR-GARCH | +0.013 (-0.008 to +0.033) | not decided |
+| DE215050, 1 | Persistence (simplest) | +0.349 (+0.132 to +0.653) | confirmed |
+| DE215050, 1 | Linear regression | +0.191 (+0.022 to +0.483) | confirmed |
+| DE215050, 7 | Persistence (simplest) | +2.710 (+0.586 to +5.970) | confirmed |
+| DE215050, 7 | Linear regression | +0.187 (+0.046 to +0.327) | above 0 but small, perhaps not decided |
+
+- At 1 day, the agent's oil model is GARCH itself, so there is no comparison with GARCH.
+- GJR-GARCH is a reference. The agent could not choose it. If it is clearly better, the list of the agent lacked a good model. We will write it, and not add it afterwards.
+- We expect smaller gains for the MLP than on validation, because validation was used to stop its training, and for oil also to choose its window and loss.
+- With 11 comparisons, one can look clear by chance. We will report all of them, not only the good ones.
+
+**Was the simple model a good choice?** The rule kept a simpler model because the best one of validation was not clearly better. The same three words apply:
+
+| Series, h | Kept, against the best of validation | Gain on validation, 95 % interval |
+|---|---|---|
+| Oil, 1 | GARCH against LSTM | -0.022 (-0.049 to +0.005) |
+| Oil, 5 | MLP was the best | - |
+| DE215050, 1 | MLP against GRU | -0.007 (-0.022 to +0.016) |
+| DE215050, 7 | MLP against RNN | -0.165 (-0.486 to +0.048) |
+
+- We expect "not decided" for the three. If one is contradicted, choosing the simpler model had a real cost. It would not mean that the rule was applied badly.
+
+**Range** (goal 80 %). We will say that it holds if it is right on 75 to 85 % of all days. This limit is ours, fixed now.
+
+| | Validation, all days | Validation, days with a jump | What we expect |
+|---|---|---|---|
+| Oil, 1 | 78 % | 0 % of 44 | 75 to 80 %, lower in crisis years |
+| Oil, 5 | 78 % | 0 % of 13 | below 80 %, perhaps below 75 % because of the crises |
+| DE215050, 1 | 76 % | 1 day of 8 | about 76 %, so close to the lower limit |
+| DE215050, 7 | 78 % | 5 days of 86 | 75 to 80 % |
+
+- On days with a jump, we expect the range to fail almost always, with results above it. This is a known weakness, not a surprise.
+- Every test day should have a range, because the validation forecasts are used as the first past forecasts.
+
+**Alerts**
+
+| | Validation, "high" | Validation, "high" or "watch" | What we expect |
+|---|---|---|---|
+| Oil, 5 days ahead | 15 of 76 high days, 2 of 23 first days, 15 false alarms | 34, 7, 126 | more high days caught if the crises last long, but few first days. "Watch" gives many false alarms |
+| DE215050, 1 day ahead | 28 of 31 high days, 3 of 5 first days, 0 false alarms | 29, 3, 4 | most high days caught, few false alarms, about half of the first days, or fewer |
+
+- **The first days are the real test of a warning.** High days inside a crisis or a flood are easy: "already high today" caught 26 of the 31 high days of DE215050. We will give this simple alert next to that of the agent, for the river.
+- Many high days caught with few first days caught means: the alert follows the event, it does not announce it.
+
+**The crises may dominate the scores**
+- We know from the news, not from our data, that oil had crises in 2020 and 2026. No test return, volatility or score was looked at.
+- RMSE is very sensitive to this. On validation, 5 days already give 42 % of the squared error of GARCH at 1 day, and 17 % for the MLP at 5 days. QLIKE is much less sensitive: 3 % and 2 %. So QLIKE stays the main score.
+- One extreme quarter makes the intervals wider. So "not decided" is more likely for oil than on validation, even if a gain is real.
+- The training period (2008-2015) has its own crisis, but the test values can go beyond it. There, we expect all the models to be too low at the start of a crisis.
+- The river has the same problem: on validation, 1995 alone gives about half of the squared error of the MLP. One large flood can decide the result.
+- The main result is the whole period. We will also give the scores year by year, but never remove a year to improve a result. 2026 stops on 30 September.
+
+**What will not change.** Whatever the result, no model, setting, limit, rule or order of the models changes afterwards, and no test period is run again. A bad result goes into the report as it is. An idea that comes from the test results is future work, not a new version of the agent.
+
+**To know before the run.** `auto_final.py` saves the gains over HAR, GARCH and GJR-GARCH for oil, and over linear regression for the river. It does not save the intervals over the constant, over persistence, or over the best model of validation. They will be computed from the saved test forecasts, with the same function (`mean_interval`) and the same blocks. No second run is needed.
+
 ## 11. Limitations
 - **Two easy rivers.** Both were chosen with a benchmark score from the test period, and both are in Bavaria. Weeks 2 and 3 use only the first one. DE215050 has validation scores only. The conclusions may not hold elsewhere.
 - **No future weather.** The models do not know the rain after day t. With perfect weather, NSE at h = 7 goes from about 0.27 to 0.82 on validation, so this is the main limit at 7 days.
@@ -801,3 +886,4 @@ Gain over GJR-GARCH in QLIKE, with its 95 % interval. Positive: better than GJR-
 - 2026-12-30: Week 4, 3 January step, part 2: `src/auto_agent.py` and `src/auto_final.py` written, and run on validation only for oil and DE214030. Report, log and rehearsal saved. Cards extended with the words of the report, the reference model and the permission for the test period. The test option was never run, and DE215050 is not added.
 - 2026-12-30: `src/auto_checks.py` works for any number of cards: older scores and pretend test period come from the card. Tried with a temporary third card, then removed. Week 4 commands added to `README.md`.
 - 2026-12-30: Week 4, 4 January step: card of DE215050 added, 0 lines changed in the other `auto_` files. Agent, rehearsal and all the checks run on validation only. MLP kept at both horizons. The test period of DE215050 was not used.
+- 2026-12-30: Expectations for the test periods of oil and DE215050 written before any test run, from validation results only. No test period was used.
