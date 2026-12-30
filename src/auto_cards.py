@@ -329,4 +329,13 @@ DE214030 = {
     },
 }
 
-CARDS = {"oil": OIL, "DE214030": DE214030}
+# A river never seen before. Same settings as DE214030, nothing is tuned again
+DE215050 = {
+    **DE214030,
+    "name": "River flow at Partenstein",
+    "load": partial(load_river, "DE215050"),
+    "test period": "once",
+    "older scores": {},  # Week 2 did not use this river
+}
+
+CARDS = {"oil": OIL, "DE214030": DE214030, "DE215050": DE215050}

@@ -1,0 +1,7 @@
+Period,Days,Inside %,Above %,Horizon,Model
+all days,3402,75.89653145208702,12.463256907701352,1,MLP
+flow rises over 5 m³/s from today to the target day,8,12.5,87.5,1,MLP
+the other days,3394,76.04596346493813,12.286387743076016,1,MLP
+all days,3396,77.79740871613663,11.60188457008245,7,MLP
+flow rises over 5 m³/s from today to the target day,86,5.813953488372093,94.18604651162791,7,MLP
+the other days,3310,79.66767371601209,9.45619335347432,7,MLP

@@ -666,8 +666,100 @@ Gain over GJR-GARCH in QLIKE, with its 95 % interval. Positive: better than GJR-
 - The refusals are now tried on every card. The first and the last day of a split come from the card.
 - Tried with a temporary copy of the DE214030 card under another name, in a separate folder: 40 networks trained from nothing, same forecasts and scores as DE214030, all the checks run, both comparisons skipped, also when the Week 2 files are absent. The copy is removed. For oil and DE214030, the results are the same as before the change. [scratch check]
 
+### 4 January step: DE215050, a river the agent had never seen
+[ours, `python src/auto_agent.py DE215050`, `python src/auto_final.py DE215050 val`, `python src/auto_checks.py`, `python src/auto_tools.py`, 2026-12-30. Validation only: the "test" option was never run. Files: `results/auto/DE215050/`.]
+
+**Lines changed since the commit of the agent (`f3c09e6`)**, with `git diff --numstat`. **Goal reached: 0.**
+
+| File | Added | Removed |
+|---|---|---|
+| `auto_cards.py` | 10 | 1 |
+| `auto_agent.py`, `auto_checks.py`, `auto_final.py`, `auto_models.py`, `auto_tools.py`, `auto_train.py` | 0 | 0 |
+
+- The card is the DE214030 card with four changes: name, station, test period "once", and no older scores. Nothing was tuned. The agent trained the 40 networks, chose and wrote the report in one command (2 min 34 s).
+- DE215050: Partenstein, river Lohr, 218 km². 0 missing and 0 broken values from 1970 to 1999.
+
+**The two rivers**, validation 1990-1999, 3,652 days. Kept by the agent: MLP, for both rivers and both horizons.
+
+| NSE | DE214030, h = 1 | DE215050, h = 1 | DE214030, h = 7 | DE215050, h = 7 |
+|---|---|---|---|---|
+| Persistence | 0.765 | 0.948 | -0.209 | 0.315 |
+| Climatology | 0.073 | 0.189 | 0.073 | 0.189 |
+| Linear regression | 0.868 | 0.962 | 0.254 | 0.534 |
+| **MLP, kept** | **0.924** | **0.978** | **0.275** | **0.550** |
+| RNN | 0.933 | 0.975 | 0.287 | 0.564 |
+| GRU | 0.936 | 0.979 | 0.283 | 0.561 |
+| LSTM | 0.932 | 0.978 | 0.288 | 0.561 |
+| KGE of the MLP | 0.951 | 0.983 | 0.320 | 0.618 |
+| RMSE of the MLP, m³/s | 1.142 | 0.503 | 3.529 | 2.280 |
+| Squared error removed by the MLP, against persistence | 68 % | 58 % | 40 % | 34 % |
+| The same, against linear regression | 42 % | 43 % | 2.8 % | 3.5 % |
+
+- **The higher NSE does not mean that the agent is better here.** This river changes more slowly: the correlation between the flow of today and of tomorrow is 0.974, against 0.882 for DE214030 (validation). Persistence alone has 0.948. The error removed is similar on the two rivers.
+- At 7 days, the gain over linear regression is clear but very small (squared error 0.187 lower, 95 % interval 0.046 to 0.327).
+
+| Choice on DE215050 | Best | Gap of the MLP, 95 % interval | Linear regression, just before it |
+|---|---|---|---|
+| h = 1 | GRU | 0.007 (-0.016 to 0.022) | 0.197 (0.043 to 0.467) |
+| h = 7 | RNN | 0.165 (-0.048 to 0.486) | 0.352 (0.042 to 0.756) |
+
+- **One year weighs a lot.** 1995 gives 54 % (h = 1) and 47 % (h = 7) of the squared error of the MLP, against 26 % and 20 % for DE214030. So there are 10 blocks for the intervals, but much of the information comes from one flood. [scratch check on the saved forecasts]
+
+**Range** (goal 80 %) **and alert** of the MLP.
+
+| | DE214030 | DE215050 |
+|---|---|---|
+| Range right, h = 1, all days | 78.2 % of 3,402 | 75.9 % of 3,402 |
+| Range right, h = 1, days with a jump | 39.0 % of 41 | 12.5 % of 8 (1 day) |
+| Range right, h = 7, all days | 76.2 % of 3,396 | 77.8 % of 3,396 |
+| Range right, h = 7, days with a jump | 13.0 % of 169 | 5.8 % of 86 (5 days) |
+| Limit of the alert | 18.5 m³/s | 15.5 m³/s |
+| High days caught by "high" | 37 of 50 | 28 of 31 |
+| First days caught by "high" | 7 of 19 | 3 of 5 |
+| False alarms of "high" | 5 | 0 |
+| "High" or "watch": high days, first days, false alarms | 43, 12, 24 | 29, 3, 4 |
+| Persistence as an alert: high days, first days, false alarms | 31 of 50, 0, 19 | 26 of 31, 0, 5 |
+
+- **The alert looks better, mainly because it is easier here.** The 31 high days are only 5 floods, so "already high today" catches 26 of them. The agent adds 2 high days net and removes the 5 false alarms. Only the 5 first days are a real warning test, and 5 is too few for a rate. [persistence: scratch check on the saved forecasts]
+- At h = 1 the range is narrower here: usually 0.91 to 1.10 times the forecast, against 0.76 to 1.24 for DE214030.
+- The range fails on sudden rises, as on DE214030. On most jump days the result is above the range. The jump limit (5 m³/s) is the one of DE214030, kept as it is. It is passed on 8 days only at h = 1.
+- At 7 days no model sees the largest flood. Flow of 49.8 m³/s on 1995-01-30: the MLP gives 12.7 (range 8.0 to 17.1), and the highest forecast of all the models is 17.5.
+- At 7 days the KGE of the MLP is lower than that of persistence (0.618 against 0.658), as on DE214030.
+
+**Report of the default day, 1999-12-24.**
+
+| h | Forecast | Range | What happened |
+|---|---|---|---|
+| 1 | 3.59 | 3.30 to 3.84 | 4.85, outside |
+| 7 | 6.14 | 3.69 to 9.93 | 6.51, inside |
+
+**Checks**, run again on the three cards.
+
+| Check | DE215050 | All cards |
+|---|---|---|
+| Forecasts changed when all values after day t are replaced | 0 of 51,128 | 0 of 120,184 (all 16,600 targets change) |
+| Ranges changed by the same test | 0 of 6,798 | 0 of 15,084 |
+| Values after training replaced | same fitted models, same scaling | same |
+| Rehearsal against the scores saved after training | largest difference 8e-9 | 2e-8 |
+| Seed 0 trained again | difference 0 | difference 0 |
+| 32 training windows learned by heart | less than 0.02 % of the error left | less than 0.1 % |
+| Broken values found, repaired, forecast without a range | 2,160 of 2,160 | 4,680 of 4,680 |
+| Reasons add up to the forecast, every model | largest gap 1e-13 | 4e-13 |
+| Test mode tried on 1995-1999 | same forecasts (largest relative gap 1e-7), same ranges | as before |
+| Refusals: test day, wrong name, results that exist | refused, with no data loaded | as before |
+
+- The comparison with older scores is skipped for DE215050, because Week 2 did not use this river. For oil and DE214030, the comparisons give the same differences as before, and their saved results did not change.
+
+**What this proves, and what it does not**
+- It proves that the agent works on a second river with a card of a few lines and no change in its code: data check, training, choice, range, alert, report and log.
+- It shows that the settings of DE214030 also give good validation scores on this river, without tuning.
+- It does **not** prove that the agent is general. The file format, the inputs, the target and the region (Bavaria) are the same. This is the easy test. The harder one is oil and rivers with the same code.
+- It does **not** give a test score. The networks used 1990-1999 to stop their training, so their scores are a little optimistic.
+- It does **not** prove that the MLP is as good as the GRU or the RNN, only that it is not clearly worse.
+- The river is not a random choice: it was our backup station, picked in Week 1 with its benchmark score on the test period (NSE 0.949). So it is probably an easier river than average.
+
 ## 11. Limitations
-- **One river.** One easy catchment, chosen with a score from the test period. The conclusions may not hold elsewhere.
+- **Two easy rivers.** Both were chosen with a benchmark score from the test period, and both are in Bavaria. Weeks 2 and 3 use only the first one. DE215050 has validation scores only. The conclusions may not hold elsewhere.
 - **No future weather.** The models do not know the rain after day t. With perfect weather, NSE at h = 7 goes from about 0.27 to 0.82 on validation, so this is the main limit at 7 days.
 - **Small value of memory.** A simple MLP is close to RNN, LSTM and GRU. The study does not show a clear benefit of recurrent networks on this river.
 - **Likely range.** It holds about 80 % of the time on average, but only 49 % (h = 1) and 23 % (h = 7) of the time when the flow rises over 5 m³/s, always too low.
@@ -678,7 +770,7 @@ Gain over GJR-GARCH in QLIKE, with its 95 % interval. Positive: better than GJR-
 - **Validation scores are optimistic** for the networks and the MLP: early stopping and settings used the same years.
 - **Oil: networks and simple models do not see the same thing.** The networks receive the sign of the return, HAR and GARCH(1,1) do not. GJR-GARCH also sees it, and no network clearly beats it on validation. So we have no proof that a network is needed.
 - **Oil alert.** On validation, "high" catches 15 of 76 high days and 2 of 23 first days, all in early data. It follows a crisis, it does not announce it.
-- **Range of the general agent.** It holds 76 to 78 % of the time instead of 80 %. When the target jumps: 39 % (h = 1) and 13 % (h = 7) for the river, 0 % for oil, where a jump is by definition close to the top of the range or above.
+- **Range of the general agent.** It holds 76 to 78 % of the time instead of 80 %. When the target jumps: 39 % (h = 1) and 13 % (h = 7) for DE214030, 1 day of 8 and 5 of 86 for DE215050, 0 % for oil, where a jump is by definition close to the top of the range or above.
 - **The test period has been used once** for the models and once for the agent. The extra checks have no test score.
 
 ## Log
@@ -708,3 +800,4 @@ Gain over GJR-GARCH in QLIKE, with its 95 % interval. Positive: better than GJR-
 - 2026-12-29: Week 4, 3 January step, part 1: `src/auto_tools.py` written, and the cards extended (blocks, unit shown, limits, repair, alert, groups, what if, last day to load). Checked on validation only. The choice rule keeps GARCH and MLP for oil, MLP and MLP for DE214030. No agent yet, and nothing computed on the test period.
 - 2026-12-30: Week 4, 3 January step, part 2: `src/auto_agent.py` and `src/auto_final.py` written, and run on validation only for oil and DE214030. Report, log and rehearsal saved. Cards extended with the words of the report, the reference model and the permission for the test period. The test option was never run, and DE215050 is not added.
 - 2026-12-30: `src/auto_checks.py` works for any number of cards: older scores and pretend test period come from the card. Tried with a temporary third card, then removed. Week 4 commands added to `README.md`.
+- 2026-12-30: Week 4, 4 January step: card of DE215050 added, 0 lines changed in the other `auto_` files. Agent, rehearsal and all the checks run on validation only. MLP kept at both horizons. The test period of DE215050 was not used.

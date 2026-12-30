@@ -28,22 +28,25 @@ We built one agent that forecasts any daily series described by a short card. It
 - Oil target: variance of the next 1 or 5 trading days. It is an estimate, because volatility is never observed.
 - QLIKE at 1 day / 5 days: HAR 2.407 / 2.408, GARCH 2.401 / 2.407, best network 2.379 / 2.382.
 - The networks see the sign of the return. GJR-GARCH, a simple model that also sees it, gets 2.384 / 2.394. No network clearly beats it: no proof that a network is needed.
-- The rule keeps the simplest model that is not clearly worse than the best: GARCH and MLP for oil, MLP and MLP for the river.
+- The rule keeps the simplest model that is not clearly worse than the best: GARCH and MLP for oil, MLP and MLP for both rivers.
 - The rule was previewed on validation, then frozen before the test.
 - One command does everything, from the data check to a one-page report. Each decision is saved with its reason and its numbers.
 - Started from nothing, it trains the 160 oil networks and gives the same report in about 2 minutes.
 - With a wrong price, it removes the day, says it, and gives no range.
 - Range: holds 76 to 78 % of the time (goal 80 %), but fails on sudden jumps.
+- **New river, DE215050: 0 lines changed in the agent**, only a short card. NSE 0.978 at 1 day and 0.550 at 7 days.
+- This river is easier: persistence already has 0.948 at 1 day (0.765 on the first river). The agent removes 58 % of its squared error (68 % on the first river).
+- Its flood alert: 28 of 31 high days, but only 5 floods. "Already high today" catches 26.
 - Oil alert: "high" catches 15 of 76 high days and 2 of 23 first days. It follows a crisis, it does not announce it.
 
 ## To fill
-- [ ] New river DE215050: lines changed in the agent (goal 0), validation scores
 - [ ] Test scores: oil
 - [ ] Test scores: DE215050
 - [ ] Does the test confirm the choices made on validation?
 
 ## Honest limits
-- Two kinds of series only. A person still writes the card.
+- Two kinds of series only. A person still writes the card. The new river has the same file format, so it is the easy test.
+- Both rivers were picked with a benchmark score from the test period: they are probably easier than average.
 - Validation scores are a little optimistic: they were also used to stop training and choose settings.
 - The rule favours simple models, and compares only with the best one.
 - A past day is a replay: the model was chosen with all the validation years, also the later ones.
