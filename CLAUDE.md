@@ -65,7 +65,7 @@ Read `docs/work_plan.md`, `docs/week4_plan.md` and `docs/report_notes.md` at the
 - Networks and MLP: 22-day window, QLIKE loss, at both horizons, 5 seeds. Do not change them after seeing a test score.
 
 ## Next steps
-Weeks 2 and 3 are done. In Week 4, the agent, its three cards and the single test runs are done. No test period can be run or tuned on again. Check the agent with `python src/auto_checks.py` (validation only).
-1. Demo notebook of the general agent, `notebooks/04_auto_demo.ipynb`, on validation days only.
-2. Final report and slides, from `docs/final_report_points.md`. Every number comes from a saved file.
+Weeks 2 and 3 are done. In Week 4, the agent, its three cards, the single test runs and the demo notebook are done. No test period can be run or tuned on again. Check the agent with `python src/auto_checks.py` (validation only).
+1. Final report and slides, from `docs/final_report_points.md`. Every number comes from a saved file.
+2. Live demo of Week 4: `notebooks/04_auto_demo.ipynb`, validation days only (about 45 seconds). It needs `checkpoints/auto/` (`python src/auto_agent.py oil`, then `DE214030`).
 3. Live demo of Week 3: `notebooks/03_agent_demo.ipynb`, 1990-1999 only. It needs `checkpoints/` (`python src/final_test.py val`).

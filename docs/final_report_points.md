@@ -34,6 +34,7 @@ We built one agent that forecasts any daily series described by a short card. It
 **Validation**
 - Oil, QLIKE at 1 day / 5 days: HAR 2.407 / 2.408, GARCH 2.401 / 2.407, best network 2.379 / 2.382. The networks looked a little better.
 - DE215050: NSE 0.978 and 0.550. This river is easier: persistence already has 0.948 at 1 day.
+- River DE214030, the 19 flood starts: alert "high" on 7, none on 7. The range is right on 5 of 18.
 
 **Test, one run each. What we expected was written before**
 - Oil, 2020 to 2026-09: HAR 2.880 / 2.936, GARCH 2.917 / 2.976, MLP 2.943 / 2.975. **No network beats HAR.** The agent beats the constant, but not HAR.
@@ -66,6 +67,6 @@ We built one agent that forecasts any daily series described by a short card. It
 
 ## Figures to use
 - River: observed against forecast, largest flood
-- Agent: a good warning and a failure
+- Agent: a good warning (1993-01-11) and a failure (1995-01-22), from `notebooks/04_auto_demo.ipynb`
 - Oil: observed volatility and forecast, scores of all models, the 2020 crash
 - The same agent on three cards: one diagram

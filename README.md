@@ -84,6 +84,7 @@ They refuse to run while their results exist. Do not delete `results/final/test_
 - `notebooks/01_station_selection.ipynb`: how the station was chosen.
 - `notebooks/02_results.ipynb`: final test results. It only reads saved files.
 - `notebooks/03_agent_demo.ipynb`: live demo of the agent on 1990 to 1999. It needs steps 8, 10 and 11.
+- `notebooks/04_auto_demo.ipynb`: live demo of the general agent, on validation days (about 45 seconds). It needs steps 17 and 18, and the git history. It trains nothing and writes no result file.
 - `docs/report_notes.md`: every result, with the command that produced it.
 
 Settings shared by several files (inputs, windows, horizons, seeds, dates) are in `src/config.py`.

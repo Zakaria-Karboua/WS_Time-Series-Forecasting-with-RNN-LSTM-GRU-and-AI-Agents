@@ -992,6 +992,22 @@ Gain over GJR-GARCH in QLIKE, with its 95 % interval. Positive: better than GJR-
 
 **Checks of the report:** the 7 gains that the test runs also saved are found again (difference 0). The validation gains are those of the section above. The ranges by year give the saved totals. The `test_*` files did not change after their commit (`38a2e95`).
 
+### Demo notebook of the general agent
+[ours, `notebooks/04_auto_demo.ipynb`, 2026-12-30. Forecasts on validation days only, with the saved networks. The test results are read from the saved files. No result file is written.]
+
+**The two river days** (DE214030, 1 day ahead, MLP, m³/s). They are chosen by a rule among the 19 flood starts of 1990-1999: the first day at or above the limit of 18.5.
+
+| Day | Rule | Flow today | Forecast | Range | Alert | What happened |
+|---|---|---|---|---|---|---|
+| Correct warning, 1993-01-11 | alert "high" and range right, lowest flow today | 10.1 | 25.2 | 19.8 to 29.5 | high | 23.2, inside |
+| Failure, 1995-01-22 | no alert, largest miss | 3.0 | 11.6 | 8.9 to 13.2 | none | 29.4, outside |
+
+- **Flood starts are the hard days.** Alert "high" on 7 of 19, "watch" on 5, none on 7. The range is right on 5 of the 18 that have one, against 78 % on all days.
+- The correct warning is one of the best cases: only 3 of 19 have both the alert and a range that is right. A start with no alert is common (7 of 19), but this one is the largest miss of the seven.
+- The failure does not come from unknown rain: 33 mm fell on the day of the forecast, and 2 mm the next day. The three days before were below 0 °C, so melting snow is possible. We did not test it. [rain and temperature: scratch check on the station file]
+- **Wrong price:** 2018-12-10, price 100 times too high. Found, removed, reported, no range. The forecast starts from 2018-12-07: 2.99 and 2.88 % per day, as in the check of the agent.
+- **0 lines changed** for DE215050: the notebook asks git, between `f3c09e6` and `888b7bc`.
+
 ## 11. Limitations
 - **Two easy rivers.** Both were chosen with a benchmark score from the test period, and both are in Bavaria. Weeks 2 and 3 use only the first one. The conclusions may not hold elsewhere.
 - **No future weather.** The models do not know the rain after day t. With perfect weather, NSE at h = 7 goes from about 0.27 to 0.82 on validation, so this is the main limit at 7 days.
@@ -1039,3 +1055,4 @@ Gain over GJR-GARCH in QLIKE, with its 95 % interval. Positive: better than GJR-
 - 2026-12-30: Week 4, 4 January step: card of DE215050 added, 0 lines changed in the other `auto_` files. Agent, rehearsal and all the checks run on validation only. MLP kept at both horizons. The test period of DE215050 was not used.
 - 2026-12-30: Expectations for the test periods of oil and DE215050 written before any test run, from validation results only. No test period was used.
 - 2026-12-30: Single test runs of oil and DE215050 done and committed as they were. `src/auto_test_report.py` written: it only reads saved files. Results compared one by one with the expectations, and the sentences that the test contradicts corrected. No model, setting, limit or rule changed.
+- 2026-12-30: `notebooks/04_auto_demo.ipynb` written and run from top to bottom without errors, in about 45 seconds. Validation days only, no training. README updated.
