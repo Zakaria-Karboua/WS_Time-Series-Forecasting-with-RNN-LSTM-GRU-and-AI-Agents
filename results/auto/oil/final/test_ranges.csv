@@ -1,0 +1,7 @@
+Period,Days,Inside %,Above %,Horizon,Model
+all days,1685,79.76261127596439,11.038575667655786,1,GARCH
+volatility at least 2 times that of the last 22 days,110,9.090909090909092,90.9090909090909,1,GARCH
+the other days,1575,84.6984126984127,5.4603174603174605,1,GARCH
+all days,1681,76.14515169541939,13.503866745984533,5,MLP
+volatility at least 2 times that of the last 22 days,78,0.0,100.0,5,MLP
+the other days,1603,79.85028072364318,9.295071740486588,5,MLP

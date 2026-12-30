@@ -1,0 +1,5 @@
+Period,Alert,High days,Caught,First days,First caught,False alarms,Horizon,Model
+all days,high,314,143,46,11,65,5,MLP
+all days,high or watch,314,258,46,35,591,5,MLP
+days with a range,high,314,143,46,11,65,5,MLP
+days with a range,high or watch,314,258,46,35,591,5,MLP

@@ -1,0 +1,25 @@
+{
+ "series": "DE215050",
+ "period": [
+  "2000-01-01",
+  "2020-12-31"
+ ],
+ "time": "2026-12-30T17:35:11",
+ "models kept on validation": {
+  "1": "MLP",
+  "7": "MLP"
+ },
+ "network settings": {
+  "1": {
+   "days": 7,
+   "loss": "MSE"
+  },
+  "7": {
+   "days": 7,
+   "loss": "MSE"
+  }
+ },
+ "alert limit": 15.54,
+ "lowest allowed": 0.425714,
+ "repaired values": []
+}
