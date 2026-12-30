@@ -1,0 +1,25 @@
+{
+ "series": "oil",
+ "period": [
+  "2016-01-01",
+  "2019-12-31"
+ ],
+ "time": "2026-12-30T00:19:45",
+ "models kept on validation": {
+  "1": "GARCH",
+  "5": "MLP"
+ },
+ "network settings": {
+  "1": {
+   "days": 22,
+   "loss": "QLIKE"
+  },
+  "5": {
+   "days": 22,
+   "loss": "QLIKE"
+  }
+ },
+ "alert limit": 10.7797,
+ "lowest allowed": 0.273989,
+ "repaired values": []
+}

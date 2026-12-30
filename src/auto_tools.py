@@ -160,6 +160,59 @@ def alert_level(value, limits, horizon, card, known):
     return "none"
 
 
+# --- How often the range and the alerts were right ---
+
+def past_forecasts(table, name):
+    return pd.DataFrame({"forecast": table[name], "observed": table["Observed"]})
+
+
+def ranges_and_alerts(table, name, card, data, known, horizon, earlier=None, problems=()):
+    """What the tools say on every day of the table, with only the data up to that day.
+
+    earlier: the same table for the period before, if its forecasts can be used too.
+    problems: the list given by check_data. There is no range just after a repair.
+    """
+    past, rows = past_forecasts(table, name), []
+    if earlier is not None:
+        past = pd.concat([past_forecasts(earlier, name), past])
+    for day, value in table[name].items():
+        history = data.loc[:day]
+        repaired = repaired_recently([p for p in problems if p["day"] <= day], history, card)
+        limits = likely_range(value, past, history, horizon, repaired)
+        rows.append({**(limits or {"low": np.nan, "high": np.nan}),
+                     "alert": alert_level(value, limits, horizon, card, known)})
+    return pd.DataFrame(rows, index=table.index)
+
+
+def score_ranges(observed, answers, card, data):
+    """How often the result was inside the range: every day, jumps, other days."""
+    has_range = answers["low"].notna()
+    jump = card["jump"]["days"](data, observed)
+    inside, above = observed.between(answers["low"], answers["high"]), observed > answers["high"]
+    rows = {}
+    for words, days in [("all days", has_range), (card["jump"]["words"], has_range & jump),
+                        ("the other days", has_range & ~jump)]:
+        rows[words] = {"Days": int(days.sum()), "Inside %": 100 * inside[days].mean(),
+                       "Above %": 100 * above[days].mean()}
+    return pd.DataFrame.from_dict(rows, orient="index").rename_axis("Period")
+
+
+def score_alerts(observed, answers, limit):
+    """High days caught, first days of an episode caught, and false alarms."""
+    high = observed >= limit
+    first = high & ~high.shift(1, fill_value=False)
+    has_range, rows = answers["low"].notna(), []
+    every_day = pd.Series(True, index=observed.index)
+    for period, days in [("all days", every_day), ("days with a range", has_range)]:
+        for words, levels in [("high", ["high"]), ("high or watch", ["high", "watch"])]:
+            alarm = answers["alert"].isin(levels) & days
+            rows.append({"Period": period, "Alert": words, "High days": int((high & days).sum()),
+                         "Caught": int((alarm & high).sum()), "First days": int((first & days).sum()),
+                         "First caught": int((alarm & first).sum()),
+                         "False alarms": int((alarm & ~high).sum())})
+    return pd.DataFrame(rows)
+
+
 # --- Reasons and what if, on the number shown to people ---
 
 def shown_forecast(fitted, history, card, known):
@@ -218,20 +271,6 @@ def load_case(series, horizon):
     table = pd.read_csv(file, index_col=0, parse_dates=True)
     kept, best, rule = choose_model(table["Observed"], table, card, horizon)
     return card, data, learn_limits(data, card), table, kept, best, rule
-
-
-def past_forecasts(table, name):
-    return pd.DataFrame({"forecast": table[name], "observed": table["Observed"]})
-
-
-def ranges_and_alerts(table, name, card, data, known, horizon):
-    """What the tools say on every validation day, with only the data up to that day."""
-    past, rows = past_forecasts(table, name), []
-    for day, value in table[name].items():
-        limits = likely_range(value, past, data.loc[:day], horizon)
-        rows.append({**(limits or {"low": np.nan, "high": np.nan}),
-                     "alert": alert_level(value, limits, horizon, card, known)})
-    return pd.DataFrame(rows, index=table.index)
 
 
 def check_loader(series, horizon):
@@ -303,17 +342,13 @@ def check_range_holds(series, horizon):
     card, data, known, table, kept, _, _ = load_case(series, horizon)
     answers = ranges_and_alerts(table, kept, card, data, known, horizon)
     has_range = answers["low"].notna()
-    jump = card["jump"]["days"](data, table["Observed"])
-    inside = table["Observed"].between(answers["low"], answers["high"])
-    above = table["Observed"] > answers["high"]
     width = card["shown"](answers["high"] / table[kept]), card["shown"](answers["low"] / table[kept])
     lines = [f"{series}, h={horizon}, {kept}: {has_range.sum()} days with a range, "
              f"{(~has_range).sum()} without. Middle range: {width[1].median():.2f} to "
              f"{width[0].median():.2f} times the shown forecast"]
-    for words, days in [("all days", has_range), (card["jump"]["words"], has_range & jump),
-                        ("the other days", has_range & ~jump)]:
-        lines.append(f"  {words}: {days.sum()} days, inside {100 * inside[days].mean():.1f} %, "
-                     f"above {100 * above[days].mean():.1f} %")
+    for words, row in score_ranges(table["Observed"], answers, card, data).iterrows():
+        lines.append(f"  {words}: {row['Days']:.0f} days, inside {row['Inside %']:.1f} %, "
+                     f"above {row['Above %']:.1f} %")
     return "\n".join(lines)
 
 
@@ -322,18 +357,9 @@ def check_alerts(series, horizon):
     if horizon != card["alert"]["horizon"]:
         return f"{series}, h={horizon}: no alert at this horizon"
     answers = ranges_and_alerts(table, kept, card, data, known, horizon)
-    high = table["Observed"] >= known["alert limit"]
-    first = high & ~high.shift(1, fill_value=False)
-    has_range, rows = answers["low"].notna(), []
-    every_day = pd.Series(True, index=table.index)
-    for period, days in [("all days", every_day), ("days with a range", has_range)]:
-        for words, levels in [("high", ["high"]), ("high or watch", ["high", "watch"])]:
-            alarm = answers["alert"].isin(levels) & days
-            rows.append({"Period": period, "Alert": words, "High days": (high & days).sum(),
-                         "Caught": (alarm & high).sum(), "First days": (first & days).sum(),
-                         "First caught": (alarm & first).sum(), "False alarms": (alarm & ~high).sum()})
+    scores = score_alerts(table["Observed"], answers, known["alert limit"])
     return (f"{series}, h={horizon}, {kept}: limit {card['shown'](known['alert limit']):.2f} "
-            f"{card['shown unit']}\n" + pd.DataFrame(rows).to_string(index=False))
+            f"{card['shown unit']}\n" + scores.to_string(index=False))
 
 
 def broken_examples(known):

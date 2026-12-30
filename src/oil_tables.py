@@ -47,7 +47,7 @@ def models_table(forecasts, runs, kept):
 
 
 def read_forecasts(horizon):
-    """The models of the card, and the reference model, which is not in the card."""
+    """The models of the card, and the reference model, which the agent cannot choose."""
     files = [RESULTS_DIR / f"forecasts_val_h{horizon}.csv", BASELINES_DIR / f"baseline_forecasts_val_h{horizon}.csv"]
     ours, baselines = [pd.read_csv(file, index_col=0, parse_dates=True) for file in files]
     assert ours["Observed"].equals(baselines["Observed"]), "the files have different days or targets"
@@ -78,5 +78,5 @@ if __name__ == "__main__":
         print(models.to_string(float_format="%.3f", na_rep="-"))
         against = sign_table(forecasts)
         against.to_csv(RESULTS_DIR / f"against_gjr_h{horizon}.csv")
-        print(f"\n{horizon} day(s) ahead, gain over {SIGN_MODEL} (reference only, not in the card)")
+        print(f"\n{horizon} day(s) ahead, gain over {SIGN_MODEL} (reference only)")
         print(against.to_string(float_format="%.3f"))

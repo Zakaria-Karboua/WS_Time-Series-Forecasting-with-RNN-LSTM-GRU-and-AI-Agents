@@ -1,0 +1,461 @@
+{
+ "series": "DE214030",
+ "forecast day": "1999-12-24",
+ "models kept": {
+  "1": "MLP",
+  "7": "MLP"
+ },
+ "decisions": [
+  {
+   "what": "start",
+   "why": "command received",
+   "numbers": {
+    "series": "DE214030",
+    "day_asked": null
+   },
+   "time": "2026-12-30T00:14:02.126",
+   "seconds since the last decision": 0.0
+  },
+  {
+   "what": "use the data, with 0 repairs",
+   "why": "every value was compared with the possible values learned from training",
+   "numbers": {
+    "days": 10684,
+    "first_day": "1970-10-01",
+    "last_day": "1999-12-31",
+    "lowest_possible": {
+     "precipitation_mean": 0.0,
+     "temperature_mean": -62.02,
+     "humidity_mean": 0.0,
+     "radiation_global_mean": 0.0,
+     "discharge_vol_obs": 0.0,
+     "water_level_obs": 0.0
+    },
+    "highest_possible": {
+     "precipitation_mean": 155.04,
+     "temperature_mean": 69.71,
+     "humidity_mean": 163.19,
+     "radiation_global_mean": 680.29,
+     "discharge_vol_obs": 136.19,
+     "water_level_obs": 551.0
+    },
+    "repairs": []
+   },
+   "time": "2026-12-30T00:14:02.200",
+   "seconds since the last decision": 0.074
+  },
+  {
+   "what": "use the saved networks",
+   "why": "same settings as in the card, same training data",
+   "numbers": {
+    "networks": [
+     "MLP",
+     "RNN",
+     "GRU",
+     "LSTM"
+    ]
+   },
+   "time": "2026-12-30T00:14:02.396",
+   "seconds since the last decision": 0.197
+  },
+  {
+   "what": "horizon 1: networks with 7 days and the MSE loss",
+   "why": "fixed in the card, nothing to choose",
+   "numbers": {
+    "days": 7,
+    "loss": "MSE"
+   },
+   "time": "2026-12-30T00:14:02.405",
+   "seconds since the last decision": 0.009
+  },
+  {
+   "what": "horizon 7: networks with 7 days and the MSE loss",
+   "why": "fixed in the card, nothing to choose",
+   "numbers": {
+    "days": 7,
+    "loss": "MSE"
+   },
+   "time": "2026-12-30T00:14:02.406",
+   "seconds since the last decision": 0.002
+  },
+  {
+   "what": "forecast from 1999-12-24",
+   "why": "last good day, up to the day asked",
+   "numbers": {
+    "day_asked": "1999-12-24",
+    "problems": []
+   },
+   "time": "2026-12-30T00:14:02.418",
+   "seconds since the last decision": 0.013
+  },
+  {
+   "what": "horizon 1: 7 models ready",
+   "why": "simple models fitted on training only, networks loaded",
+   "numbers": {
+    "training_days": 7032,
+    "validation_days": 3652,
+    "lowest_allowed": 0.03,
+    "alert_limit": 18.5
+   },
+   "time": "2026-12-30T00:14:14.952",
+   "seconds since the last decision": 12.535
+  },
+  {
+   "what": "horizon 1: keep MLP",
+   "why": "GRU has the lowest loss, but MLP is simpler and not clearly worse: the 95 % interval of the gap contains 0",
+   "numbers": {
+    "days": 3652,
+    "best": "GRU",
+    "models": {
+     "Persistence": {
+      "Mean loss": 4.04365,
+      "Gap": 2.94974,
+      "Low": 1.40166,
+      "High": 4.58733,
+      "Contains 0": false
+     },
+     "Climatology": {
+      "Mean loss": 15.9199,
+      "Gap": 14.826,
+      "Low": 9.90085,
+      "High": 20.6789,
+      "Contains 0": false
+     },
+     "Linear regression": {
+      "Mean loss": 2.26286,
+      "Gap": 1.16895,
+      "Low": 0.403232,
+      "High": 2.05158,
+      "Contains 0": false
+     },
+     "MLP": {
+      "Mean loss": 1.3035,
+      "Gap": 0.209585,
+      "Low": -0.119404,
+      "High": 0.581031,
+      "Contains 0": true
+     },
+     "RNN": {
+      "Mean loss": 1.14359,
+      "Gap": 0.0496804,
+      "Low": -0.114873,
+      "High": 0.202017,
+      "Contains 0": true
+     },
+     "GRU": {
+      "Mean loss": 1.09391,
+      "Gap": 0.0,
+      "Low": 0.0,
+      "High": 0.0,
+      "Contains 0": true
+     },
+     "LSTM": {
+      "Mean loss": 1.17625,
+      "Gap": 0.0823367,
+      "Low": -0.0430578,
+      "High": 0.20293,
+      "Contains 0": true
+     }
+    }
+   },
+   "time": "2026-12-30T00:14:14.981",
+   "seconds since the last decision": 0.029
+  },
+  {
+   "what": "horizon 1: forecast 2.951 m³/s",
+   "why": "answer of MLP, the model kept",
+   "numbers": {
+    "before_the_lowest_allowed": 2.95063,
+    "lowest_allowed": 0.03,
+    "unit": "m³/s",
+    "last_day_used": "1999-12-24"
+   },
+   "time": "2026-12-30T00:14:14.983",
+   "seconds since the last decision": 0.003
+  },
+  {
+   "what": "horizon 1: give a range",
+   "why": "where 8 results out of 10 fell, after the 100 past forecasts closest in size",
+   "numbers": {
+    "range": {
+     "low": 2.3751,
+     "high": 3.36087
+    },
+    "unit": "m³/s"
+   },
+   "time": "2026-12-30T00:14:14.986",
+   "seconds since the last decision": 0.004
+  },
+  {
+   "what": "horizon 1: alert none",
+   "why": "high: the forecast reaches the limit. watch: only the top of the range does. Without a range, watch cannot be seen",
+   "numbers": {
+    "forecast": 2.95063,
+    "range": {
+     "low": 2.3751,
+     "high": 3.36087
+    },
+    "limit": 18.5
+   },
+   "time": "2026-12-30T00:14:14.986",
+   "seconds since the last decision": 0.001
+  },
+  {
+   "what": "horizon 1: explain with 6 groups of inputs",
+   "why": "each group is replaced by neutral days, and the model forecasts again",
+   "numbers": {
+    "neutral forecast": 2.59185,
+    "effects": {
+     "rain": 0.767171,
+     "temperature": -0.0998016,
+     "air humidity": -0.0501347,
+     "sunlight": 0.281887,
+     "flow": -0.540336,
+     "water level": 0.0
+    },
+    "what_if": "20 mm more rain had fallen today",
+    "what_if_forecast": 8.72733
+   },
+   "time": "2026-12-30T00:14:15.269",
+   "seconds since the last decision": 0.283
+  },
+  {
+   "what": "horizon 1: say how often MLP was right",
+   "why": "a reader must know the past errors before using a forecast",
+   "numbers": {
+    "scores": {
+     "MLP": {
+      "NSE": 0.92413,
+      "KGE": 0.951376,
+      "RMSE": 1.14171
+     },
+     "Persistence": {
+      "NSE": 0.764639,
+      "KGE": 0.882315,
+      "RMSE": 2.01088
+     }
+    },
+    "ranges": {
+     "all days": {
+      "Days": 3402,
+      "Inside %": 78.1599,
+      "Above %": 10.8172
+     },
+     "flow rises over 5 m³/s from today to the target day": {
+      "Days": 41,
+      "Inside %": 39.0244,
+      "Above %": 58.5366
+     },
+     "the other days": {
+      "Days": 3361,
+      "Inside %": 78.6373,
+      "Above %": 10.235
+     }
+    },
+    "alerts": {
+     "0": {
+      "Period": "all days",
+      "Alert": "high",
+      "High days": 50,
+      "Caught": 37,
+      "First days": 19,
+      "First caught": 7,
+      "False alarms": 5
+     },
+     "1": {
+      "Period": "all days",
+      "Alert": "high or watch",
+      "High days": 50,
+      "Caught": 43,
+      "First days": 19,
+      "First caught": 12,
+      "False alarms": 24
+     },
+     "2": {
+      "Period": "days with a range",
+      "Alert": "high",
+      "High days": 49,
+      "Caught": 37,
+      "First days": 18,
+      "First caught": 7,
+      "False alarms": 4
+     },
+     "3": {
+      "Period": "days with a range",
+      "Alert": "high or watch",
+      "High days": 49,
+      "Caught": 43,
+      "First days": 18,
+      "First caught": 12,
+      "False alarms": 23
+     }
+    }
+   },
+   "time": "2026-12-30T00:14:29.356",
+   "seconds since the last decision": 14.087
+  },
+  {
+   "what": "horizon 7: 7 models ready",
+   "why": "simple models fitted on training only, networks loaded",
+   "numbers": {
+    "training_days": 7032,
+    "validation_days": 3652,
+    "lowest_allowed": 0.03,
+    "alert_limit": 18.5
+   },
+   "time": "2026-12-30T00:14:36.542",
+   "seconds since the last decision": 7.187
+  },
+  {
+   "what": "horizon 7: keep MLP",
+   "why": "LSTM has the lowest loss, but MLP is simpler and not clearly worse: the 95 % interval of the gap contains 0",
+   "numbers": {
+    "days": 3652,
+    "best": "LSTM",
+    "models": {
+     "Persistence": {
+      "Mean loss": 20.7758,
+      "Gap": 8.5355,
+      "Low": 4.60318,
+      "High": 13.1202,
+      "Contains 0": false
+     },
+     "Climatology": {
+      "Mean loss": 15.9199,
+      "Gap": 3.6796,
+      "Low": 2.2897,
+      "High": 5.15085,
+      "Contains 0": false
+     },
+     "Linear regression": {
+      "Mean loss": 12.8126,
+      "Gap": 0.572255,
+      "Low": 0.261577,
+      "High": 0.880547,
+      "Contains 0": false
+     },
+     "MLP": {
+      "Mean loss": 12.4523,
+      "Gap": 0.21194,
+      "Low": -0.0532282,
+      "High": 0.494269,
+      "Contains 0": true
+     },
+     "RNN": {
+      "Mean loss": 12.25,
+      "Gap": 0.00966063,
+      "Low": -0.135734,
+      "High": 0.139515,
+      "Contains 0": true
+     },
+     "GRU": {
+      "Mean loss": 12.3225,
+      "Gap": 0.0821533,
+      "Low": -0.0680294,
+      "High": 0.249376,
+      "Contains 0": true
+     },
+     "LSTM": {
+      "Mean loss": 12.2404,
+      "Gap": 0.0,
+      "Low": 0.0,
+      "High": 0.0,
+      "Contains 0": true
+     }
+    }
+   },
+   "time": "2026-12-30T00:14:36.561",
+   "seconds since the last decision": 0.019
+  },
+  {
+   "what": "horizon 7: forecast 5.093 m³/s",
+   "why": "answer of MLP, the model kept",
+   "numbers": {
+    "before_the_lowest_allowed": 5.09266,
+    "lowest_allowed": 0.03,
+    "unit": "m³/s",
+    "last_day_used": "1999-12-24"
+   },
+   "time": "2026-12-30T00:14:36.562",
+   "seconds since the last decision": 0.001
+  },
+  {
+   "what": "horizon 7: give a range",
+   "why": "where 8 results out of 10 fell, after the 100 past forecasts closest in size",
+   "numbers": {
+    "range": {
+     "low": 1.77522,
+     "high": 8.54288
+    },
+    "unit": "m³/s"
+   },
+   "time": "2026-12-30T00:14:36.564",
+   "seconds since the last decision": 0.002
+  },
+  {
+   "what": "horizon 7: explain with 6 groups of inputs",
+   "why": "each group is replaced by neutral days, and the model forecasts again",
+   "numbers": {
+    "neutral forecast": 3.16576,
+    "effects": {
+     "rain": 0.635577,
+     "temperature": 0.664761,
+     "air humidity": 0.416587,
+     "sunlight": 0.566987,
+     "flow": -0.357008,
+     "water level": 0.0
+    },
+    "what_if": "20 mm more rain had fallen today",
+    "what_if_forecast": 7.85454
+   },
+   "time": "2026-12-30T00:14:36.784",
+   "seconds since the last decision": 0.221
+  },
+  {
+   "what": "horizon 7: say how often MLP was right",
+   "why": "a reader must know the past errors before using a forecast",
+   "numbers": {
+    "scores": {
+     "MLP": {
+      "NSE": 0.275214,
+      "KGE": 0.319681,
+      "RMSE": 3.52878
+     },
+     "Persistence": {
+      "NSE": -0.209258,
+      "KGE": 0.395,
+      "RMSE": 4.55805
+     }
+    },
+    "ranges": {
+     "all days": {
+      "Days": 3396,
+      "Inside %": 76.2073,
+      "Above %": 12.8386
+     },
+     "flow rises over 5 m³/s from today to the target day": {
+      "Days": 169,
+      "Inside %": 13.0178,
+      "Above %": 86.9822
+     },
+     "the other days": {
+      "Days": 3227,
+      "Inside %": 79.5166,
+      "Above %": 8.95569
+     }
+    }
+   },
+   "time": "2026-12-30T00:14:43.015",
+   "seconds since the last decision": 6.231
+  },
+  {
+   "what": "write the report and the log",
+   "why": "end of the work",
+   "numbers": {
+    "folder": "DE214030"
+   },
+   "time": "2026-12-30T00:14:43.019",
+   "seconds since the last decision": 0.004
+  }
+ ]
+}

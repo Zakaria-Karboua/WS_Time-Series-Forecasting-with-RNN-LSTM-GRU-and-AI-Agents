@@ -607,6 +607,65 @@ Gain over GJR-GARCH in QLIKE, with its 95 % interval. Positive: better than GJR-
 - Impossible, oil: a price 10 times higher or lower than the day before. The river rule would remove every move over about 52 %, which can be a real crisis.
 - An older repair, before the last 22 (oil) or 7 days (river), is reported but the range stays.
 
+### 3 January step, part 2: the agent and the final script
+[ours, `python src/auto_agent.py <series>`, `python src/auto_final.py <series> val`, `python src/auto_checks.py agent final`, 2026-12-30. Validation only: the "test" option was never run. Files: `report.md`, `log.json` and `final/val_*` in `results/auto/<series>/`.]
+
+**How the agent decides.** `src/auto_agent.py` does everything with one command: check the data, reuse or train the networks, fit the simple models, choose, forecast, give a range and an alert, explain, write. It decides with the rules of `auto_tools.py`, not with new ones. Each decision goes to `log.json` with what, why, the numbers used and the time (20 decisions per run).
+
+| Decision | Rule |
+|---|---|
+| Is a value broken? | outside the possible values learned from training |
+| Train again? | no saved network, or other settings in the card, or other training data (compared by its means and sizes) |
+| Which model? | the simplest one that is not clearly worse than the best |
+| Give a range? | not after a recent repair, and not before 250 past forecasts with a known result |
+| Alert? | high: the forecast reaches the limit. Watch: only the top of the range does |
+
+- **Which days are accepted:** the result must be known at both horizons and be in validation. Oil: 2016-02-02 to 2019-12-23. Without a date, the last of these days. A day of the last week of 2019 is refused, because its 5-day result is in the test period.
+- **A past day is a replay, not a real forecast.** It reads nothing after day t, but the model was chosen with all the validation years. The report says it.
+- **Kept, as in part 1:** GARCH and MLP for oil, MLP and MLP for DE214030.
+
+**Forecasts of the two reports**, in % per day for oil and m³/s for the river.
+
+| Series, day | h | Model | Forecast | Range | What happened |
+|---|---|---|---|---|---|
+| Oil, 2019-12-23 | 1 | GARCH | 1.56 | 0.17 to 2.31 | 2.59, outside |
+| Oil, 2019-12-23 | 5 | MLP | 1.54 | 0.85 to 2.16 | 1.29, inside |
+| DE214030, 1999-12-24 | 1 | MLP | 2.95 | 2.38 to 3.36 | 4.88, outside |
+| DE214030, 1999-12-24 | 7 | MLP | 5.09 | 1.78 to 8.54 | 4.80, inside |
+
+**Three oil days, 5 days ahead (MLP).** Calm and nervous are the lowest and the highest forecast among the days with a range, so they were not chosen by their result.
+
+| Day | Forecast | Range | Alert | What happened |
+|---|---|---|---|---|
+| Calm, 2017-04-17 | 1.28 | 0.59 to 1.82 | none | 2.51, outside |
+| Nervous, 2018-12-10 | 3.14 | 1.45 to 4.42 | watch | 1.16, outside |
+| Broken, 2018-12-10, price 100 times too high | 2.88 | none | not high, but watch is unknown | not comparable |
+
+- The agent is wrong on the calm day and on the nervous day. Two extreme days do not measure it: the range holds 78 % of the time on all days.
+- Broken day: the value is found and removed, the forecast starts from the last good day (2018-12-07), and the report says it. Without a range, *watch* cannot be seen, so the agent does not say "none".
+
+**Final script.** `src/auto_final.py` scores all the models, the choice made on validation (read from `log.json`, never chosen again), each seed, each year, the range and the alerts. It trains nothing. GJR-GARCH is now in the oil card as a *reference*: it is scored, but it is not in the list of the agent, which does not change.
+
+| Check | Result |
+|---|---|
+| Rehearsal against the saved scores (models, single networks, and for oil GJR-GARCH and gains over HAR) | largest difference 2e-8 |
+| Refused with loaders that give an error if any data are loaded | test day (agent), test run of DE214030 ("never"), wrong name typed, results that already exist |
+| Test mode tried on the end of validation (oil 2018-2019, river 1995-1999) | same forecasts as the rehearsal, largest relative gap 5e-7. Same ranges for the river |
+| Other windows, loss, seeds, output or training data in the card | the agent would train again. Same card: it does not |
+| Agent run from nothing in a separate folder, training included | same 200 networks (difference 0), same choices and same reports. Oil: 160 trainings and the report in 1 min 55 s. [scratch check] |
+| "oil", "river" and "DE2" in the two files | 0 |
+| Older checks of the models and the tools, run again | same results as in the sections above: 0 of 69,056 forecasts change when the future is replaced, 0 of 8,286 ranges, 2,520 of 2,520 faults repaired |
+
+- In test mode, the oil ranges are the same on 433 of 487 days (h = 1) and 363 of 483 (h = 5). This is expected: the first 22 days of a split have no forecast, so there are fewer past forecasts to compare with.
+- In the test run, the range will use the validation forecasts as its first past forecasts, then the test forecasts whose result is known.
+- "Same training data" does not look at the validation data, which the networks also use to stop early.
+
+**Ready for a third card.** `src/auto_checks.py` now reads everything in the card, with the same code for each series.
+- A card says where its older scores are (`"older scores"`), and of which series they are. Without them, or if the name is different, the comparison is skipped and the output says so. So a card made by copying DE214030 is never compared with DE214030.
+- The pretend test period is the second half of the validation split of the card: 2018-2019 for oil, 1995-1999 for the river, as before.
+- The refusals are now tried on every card. The first and the last day of a split come from the card.
+- Tried with a temporary copy of the DE214030 card under another name, in a separate folder: 40 networks trained from nothing, same forecasts and scores as DE214030, all the checks run, both comparisons skipped, also when the Week 2 files are absent. The copy is removed. For oil and DE214030, the results are the same as before the change. [scratch check]
+
 ## 11. Limitations
 - **One river.** One easy catchment, chosen with a score from the test period. The conclusions may not hold elsewhere.
 - **No future weather.** The models do not know the rain after day t. With perfect weather, NSE at h = 7 goes from about 0.27 to 0.82 on validation, so this is the main limit at 7 days.
@@ -647,3 +706,5 @@ Gain over GJR-GARCH in QLIKE, with its 95 % interval. Positive: better than GJR-
 - 2026-12-29: Week 4, 31 December step: `src/auto_train.py` and `src/oil_tables.py` written, networks added to both cards, `src/auto_checks.py` extended. DE214030 matches Week 2, then 160 oil trainings on validation only. Kept: 22 days and QLIKE at both horizons. The choice rule is not applied yet, and nothing was computed on the test period.
 - 2026-12-29: Week 4: GJR-GARCH added to `src/oil_baselines.py` and to the tables as a reference, validation only. It is not in the card. The agent, its list and its rule do not change.
 - 2026-12-29: Week 4, 3 January step, part 1: `src/auto_tools.py` written, and the cards extended (blocks, unit shown, limits, repair, alert, groups, what if, last day to load). Checked on validation only. The choice rule keeps GARCH and MLP for oil, MLP and MLP for DE214030. No agent yet, and nothing computed on the test period.
+- 2026-12-30: Week 4, 3 January step, part 2: `src/auto_agent.py` and `src/auto_final.py` written, and run on validation only for oil and DE214030. Report, log and rehearsal saved. Cards extended with the words of the report, the reference model and the permission for the test period. The test option was never run, and DE215050 is not added.
+- 2026-12-30: `src/auto_checks.py` works for any number of cards: older scores and pretend test period come from the card. Tried with a temporary third card, then removed. Week 4 commands added to `README.md`.

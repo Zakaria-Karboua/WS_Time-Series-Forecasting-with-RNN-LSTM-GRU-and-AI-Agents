@@ -170,6 +170,13 @@ def forecast_networks(fitted, history):
 NETWORK = (fit_networks, forecast_networks)  # the name used by the cards
 
 
+def forecast_many(fitted, data, days):
+    """Same as forecast_days, but a network reads all its windows at once, to save time."""
+    if "networks" in fitted:
+        return forecast_seeds(fitted, data, days).mean(axis=1)
+    return forecast_days(fitted, data, days)
+
+
 # --- Choice of the window and the loss ---
 
 def network_names(card):
@@ -324,19 +331,23 @@ def save_forecasts(series, card, chosen, pool):
         pd.DataFrame(columns).to_csv(file, index_label="Forecast day")
 
 
+def train_series(series, card):
+    """Train every network of the card and save everything. Return the settings kept."""
+    for folder in folders(series):
+        folder.mkdir(parents=True, exist_ok=True)
+    with Pool(WORKERS, initializer=torch.set_num_threads, initargs=(1,)) as pool:
+        chosen = run_series(series, card, pool)
+        save_forecasts(series, card, chosen, pool)
+    return chosen
+
+
 def main(series):
     from auto_cards import CARDS  # here, because the cards import this file
 
     if series not in CARDS:
         raise SystemExit(f"Choose one of: {', '.join(CARDS)}")
-    for folder in folders(series):
-        folder.mkdir(parents=True, exist_ok=True)
-    card = CARDS[series]
-    print(f"{card['name']}, on {DEVICE}")
-    with Pool(WORKERS, initializer=torch.set_num_threads, initargs=(1,)) as pool:
-        chosen = run_series(series, card, pool)
-        save_forecasts(series, card, chosen, pool)
-    print("Settings kept for each horizon:", chosen)
+    print(f"{CARDS[series]['name']}, on {DEVICE}")
+    print("Settings kept for each horizon:", train_series(series, CARDS[series]))
 
 
 if __name__ == "__main__":

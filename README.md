@@ -50,7 +50,28 @@ python src/final_test.py val
 |---|---|---|
 | 13 | `python src/report_checks.py` | 95 % intervals, first flood days caught and the 15 flood starts of 1991 to 1999. It only reads saved forecasts, so it is safe to run again (7 seconds) |
 
-### Test period: already used, do not run again
+### Week 4: one general agent for any daily series
+
+The agent reads a short card (`src/auto_cards.py`) for each series: `oil` (Brent volatility, 1 and 5 trading days ahead) and `DE214030` (the river). Everything here uses training and validation only.
+
+| Step | Command | What it does |
+|---|---|---|
+| 14 | `python src/oil_data.py` | Downloads the Brent price (source: EIA) if it is missing, and checks returns and targets |
+| 15 | `python src/oil_evaluate.py` | Checks the scores on small examples |
+| 16 | `python src/oil_baselines.py` | Validation scores of the simple oil models |
+| 17 | `python src/auto_agent.py oil` | The agent: checks the data, trains the networks if needed (about 2 minutes the first time), chooses a model, writes `report.md` and `log.json` in `results/auto/oil/` |
+| 18 | `python src/auto_agent.py DE214030` | The same agent on the river |
+| 19 | `python src/oil_tables.py` | Tables of all the oil models. Needs steps 16 and 17 |
+| 20 | `python src/auto_final.py oil val` | Rehearsal of the final scores, in `results/auto/oil/final/` |
+| 21 | `python src/auto_final.py DE214030 val` | The same for the river |
+| 22 | `python src/auto_tools.py` | Checks the choice rule, the range, the reasons and the repairs |
+| 23 | `python src/auto_checks.py` | Checks models, leakage, networks, refusals and the rehearsal, for every card. Needs steps 14 to 21 |
+
+For another day of validation, give a date: `python src/auto_agent.py oil 2018-11-20`.
+
+`python src/auto_final.py oil test` is the single run on the oil test period. **It is not done yet: do not run it to try it.** It asks to type the name of the series, and refuses a second run.
+
+### Test period of the river: already used, do not run again
 
 `python src/final_test.py test` and `python src/benchmark.py test` were each run once on 2000 to 2020.
 They refuse to run while their results exist. Do not delete `results/final/test_*` or `results/agent/benchmark_test_*` to run them again.

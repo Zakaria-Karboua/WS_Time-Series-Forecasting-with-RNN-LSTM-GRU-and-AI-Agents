@@ -14,7 +14,7 @@ import oil_config
 import oil_evaluate
 from auto_models import AVERAGE, CLIMATOLOGY, CONSTANT, LINEAR
 from auto_tools import LAST_GOOD_VALUE, REMOVE_DAY
-from auto_train import NETWORK
+from auto_train import NETWORK, folders
 from data import load_station
 from oil_baselines import (fit_garch, fit_har_qlike, garch_forecast, har_forecast,
                            har_inputs, observed_variance)
@@ -27,6 +27,22 @@ MORE_RAIN = 20.0  # mm, for the "what if" of the rivers
 OIL_COLUMNS = ["return", "absolute return", "squared return"]
 RAIN = "precipitation_mean"
 FAST_RISE = 5.0  # m³/s, as in Week 3
+
+# One simple sentence per model, for the report
+MODEL_WORDS = {
+    "Constant": "always the average of the training period",
+    "5-day average": "the average of the last 5 days",
+    "22-day average": "the average of the last 22 days",
+    "HAR": "a weighted sum of three averages: last day, last 5 days, last 22 days",
+    "GARCH": "a formula with a memory: each new forecast mixes today's move with the previous forecast",
+    "Persistence": "tomorrow will be like today",
+    "Climatology": "the usual value for this date of the year",
+    "Linear regression": "a weighted sum of the inputs of the last days",
+    "MLP": "a small neural network that reads all the last days at once, with no memory",
+    "RNN": "a neural network that reads the days one by one, with a simple memory",
+    "GRU": "a neural network that reads the days one by one and learns what to keep in memory",
+    "LSTM": "like the GRU, with a more complex memory",
+}
 
 
 # --- Networks, simplest first ---
@@ -68,7 +84,7 @@ def forecast_har(fitted, history):
 
 def fit_garch_card(data, card, horizon, settings):
     start, end = card["splits"]["train"]
-    return {"garch": fit_garch(data.loc[start:end, "return"])}
+    return {"garch": fit_garch(data.loc[start:end, "return"], sign=settings.get("sign", False))}
 
 
 def forecast_garch(fitted, history):
@@ -160,6 +176,33 @@ def unchanged(value):
     return value
 
 
+# --- Older scores of a series, only read by auto_checks.py. Validation only ---
+
+def oil_day_2(horizon):
+    """Simple models: one line per model."""
+    file = oil_config.RESULTS_DIR / f"baseline_scores_val_h{horizon}.csv"
+    return pd.read_csv(file, index_col="Model").rename(index={"HAR, QLIKE": "HAR"})
+
+
+def oil_all_models(horizon):
+    """Written by oil_tables.py, with GJR-GARCH and the gains over HAR."""
+    return pd.read_csv(folders("oil")[0] / f"scores_val_h{horizon}.csv", index_col="Model")
+
+
+def week_2_simple(horizon):
+    table = pd.read_csv(config.FINAL_DIR / "val_scores.csv", index_col="Model")
+    return table[table["Horizon"] == horizon]
+
+
+def week_2_networks(horizon):
+    """NSE of each single network, by model and seed."""
+    networks = pd.read_csv(config.FINAL_DIR / "val_scores.csv").dropna(subset="Seed")
+    mlp = pd.read_csv(config.RESULTS_DIR / "extra" / "mlp_scores.csv")
+    mlp = mlp[(mlp["Model"] == "MLP") & (mlp["Days"] == config.FINAL_WINDOW)]
+    table = pd.concat([networks, mlp])
+    return table[table["Horizon"] == horizon].set_index(["Model", "Seed"])["NSE"]
+
+
 # --- The cards. Models go from the simplest to the most complex ---
 
 OIL = {
@@ -197,6 +240,29 @@ OIL = {
         "GARCH": {"method": (fit_garch_card, forecast_garch)},
         **networks(inputs=["return", "absolute return"], days=oil_config.WINDOWS,
                    loss=["MSE", "QLIKE"], positive=True, seeds=oil_config.SEEDS),
+    },
+    # Scored in the final run only. The agent never sees them, so it cannot choose them
+    "references": {"GJR-GARCH": {"method": (fit_garch_card, forecast_garch), "sign": True}},
+    "gains over": ["HAR", "GARCH", "GJR-GARCH"],
+    "test period": "once",
+    "older scores": {
+        "series": "oil",  # a copy of this card under another name is never compared
+        "from": "day 2",
+        "simple models": oil_day_2,
+        "with floor": True,
+        "limits": {"QLIKE": 1e-5, "RMSE": 1e-5},  # the optimizer gives up to 7e-7 on another computer
+        "all models": oil_all_models,
+        "gains over": "HAR",
+    },
+    "words": {
+        "target": "Volatility is the usual size of the daily price moves, up or down. "
+                  "It does not say if the price will rise or fall.",
+        "ahead": {1: "next trading day", 5: "next 5 trading days, on average"},
+        "loss": "QLIKE, a score that punishes a forecast that is too low more than one that is too high",
+        "scores": "QLIKE and RMSE: lower is better. RMSE is on the variance, in %².",
+        "alert": "nervous market",
+        "neutral": "days with a move of average size",
+        "warning": "This is a student project, not investment advice.",
     },
 }
 
@@ -239,6 +305,27 @@ DE214030 = {
         # Fixed in Week 2, never tuned again
         **networks(inputs=config.NETWORK_INPUTS, days=config.FINAL_WINDOW, loss="MSE",
                    positive=False, seeds=config.SEEDS),
+    },
+    "references": {},
+    "gains over": ["Linear regression"],
+    "test period": "never",  # already used in Weeks 2 and 3
+    "older scores": {
+        "series": "DE214030",  # a copy of this card for another river is never compared
+        "from": "Week 2",
+        "simple models": week_2_simple,
+        "with floor": False,
+        "limits": {"NSE": 0.001},  # largest difference allowed, fixed in the plan
+        "networks": week_2_networks,
+        "network limits": {"NSE": 0.01},
+    },
+    "words": {
+        "target": "River flow is the volume of water that passes each second.",
+        "ahead": {1: "tomorrow", 7: "in 7 days"},
+        "loss": "the mean squared error",
+        "scores": "NSE and KGE: higher is better, 1 is perfect. RMSE: a typical error, in m³/s.",
+        "alert": "flood level",
+        "neutral": "days where every input is at its training average",
+        "warning": "This is a student project, not an official flood warning.",
     },
 }
 

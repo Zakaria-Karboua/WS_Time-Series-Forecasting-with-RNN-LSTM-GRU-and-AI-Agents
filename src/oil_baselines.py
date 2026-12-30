@@ -20,7 +20,7 @@ from oil_evaluate import evaluate, gain_interval, qlike, qlike_by_year
 # Settings
 HAR_DAYS = [1, 5, 22]  # last day, last week, last month
 HAR_NAMES = ["HAR, squared error", "HAR, QLIKE"]
-SIGN_MODEL = "GJR-GARCH"  # reference only: it is not in the card, so the agent cannot choose it
+SIGN_MODEL = "GJR-GARCH"  # reference only: the agent cannot choose it
 MODELS = ["Constant", "5-day average", "22-day average", *HAR_NAMES, "GARCH", SIGN_MODEL]
 
 

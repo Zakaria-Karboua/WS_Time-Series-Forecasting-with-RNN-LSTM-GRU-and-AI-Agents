@@ -30,6 +30,9 @@ We built one agent that forecasts any daily series described by a short card. It
 - The networks see the sign of the return. GJR-GARCH, a simple model that also sees it, gets 2.384 / 2.394. No network clearly beats it: no proof that a network is needed.
 - The rule keeps the simplest model that is not clearly worse than the best: GARCH and MLP for oil, MLP and MLP for the river.
 - The rule was previewed on validation, then frozen before the test.
+- One command does everything, from the data check to a one-page report. Each decision is saved with its reason and its numbers.
+- Started from nothing, it trains the 160 oil networks and gives the same report in about 2 minutes.
+- With a wrong price, it removes the day, says it, and gives no range.
 - Range: holds 76 to 78 % of the time (goal 80 %), but fails on sudden jumps.
 - Oil alert: "high" catches 15 of 76 high days and 2 of 23 first days. It follows a crisis, it does not announce it.
 
@@ -43,6 +46,7 @@ We built one agent that forecasts any daily series described by a short card. It
 - Two kinds of series only. A person still writes the card.
 - Validation scores are a little optimistic: they were also used to stop training and choose settings.
 - The rule favours simple models, and compares only with the best one.
+- A past day is a replay: the model was chosen with all the validation years, also the later ones.
 - Fixed after training: the agent does not learn from new data.
 - Reasons say what the model uses, not real causes.
 
@@ -50,6 +54,7 @@ We built one agent that forecasts any daily series described by a short card. It
 - Why does a simple model win? Because the data give no clear proof that a complex one is better.
 - Where is the intelligence of the agent? In the automatic checks, choice, range and explanation. Every rule is written and can be tested. No LLM.
 - How do you know there is no leak? Changing all future values changes no forecast.
+- How is the test period protected? The agent refuses its days. The final script asks to type the name of the series, and refuses a second run.
 - Why QLIKE? It punishes a risk forecast that is too low more than one that is too high.
 
 ## Figures to use

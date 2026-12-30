@@ -1,0 +1,513 @@
+{
+ "series": "oil",
+ "forecast day": "2019-12-23",
+ "models kept": {
+  "1": "GARCH",
+  "5": "MLP"
+ },
+ "decisions": [
+  {
+   "what": "start",
+   "why": "command received",
+   "numbers": {
+    "series": "oil",
+    "day_asked": null
+   },
+   "time": "2026-12-30T00:14:02.110",
+   "seconds since the last decision": 0.0
+  },
+  {
+   "what": "use the data, with 0 repairs",
+   "why": "every value was compared with the possible values learned from training",
+   "numbers": {
+    "days": 3034,
+    "first_day": "2008-01-02",
+    "last_day": "2019-12-31",
+    "lowest_possible": {
+     "return": -230.259
+    },
+    "highest_possible": {
+     "return": 230.259
+    },
+    "repairs": []
+   },
+   "time": "2026-12-30T00:14:02.146",
+   "seconds since the last decision": 0.037
+  },
+  {
+   "what": "use the saved networks",
+   "why": "same settings as in the card, same training data",
+   "numbers": {
+    "networks": [
+     "MLP",
+     "RNN",
+     "GRU",
+     "LSTM"
+    ]
+   },
+   "time": "2026-12-30T00:14:02.376",
+   "seconds since the last decision": 0.23
+  },
+  {
+   "what": "horizon 1: networks with 22 days and the QLIKE loss",
+   "why": "lowest validation loss, averaged over the networks. A simpler setting wins if its gap is within the seed noise of the best",
+   "numbers": {
+    "windows": {
+     "5": {
+      "Mean loss": 2.42847,
+      "Seed noise": 0.00742338
+     },
+     "10": {
+      "Mean loss": 2.41538,
+      "Seed noise": 0.00718999
+     },
+     "22": {
+      "Mean loss": 2.40219,
+      "Seed noise": 0.0110536
+     }
+    },
+    "losses": {
+     "MSE": {
+      "Mean loss": 2.40219,
+      "Seed noise": 0.0110536
+     },
+     "QLIKE": {
+      "Mean loss": 2.38788,
+      "Seed noise": 0.00160651
+     }
+    }
+   },
+   "time": "2026-12-30T00:14:02.390",
+   "seconds since the last decision": 0.014
+  },
+  {
+   "what": "horizon 5: networks with 22 days and the QLIKE loss",
+   "why": "lowest validation loss, averaged over the networks. A simpler setting wins if its gap is within the seed noise of the best",
+   "numbers": {
+    "windows": {
+     "5": {
+      "Mean loss": 2.44774,
+      "Seed noise": 0.00881157
+     },
+     "10": {
+      "Mean loss": 2.42355,
+      "Seed noise": 0.00216883
+     },
+     "22": {
+      "Mean loss": 2.39657,
+      "Seed noise": 0.00458045
+     }
+    },
+    "losses": {
+     "MSE": {
+      "Mean loss": 2.39657,
+      "Seed noise": 0.00458045
+     },
+     "QLIKE": {
+      "Mean loss": 2.39022,
+      "Seed noise": 0.000809499
+     }
+    }
+   },
+   "time": "2026-12-30T00:14:02.400",
+   "seconds since the last decision": 0.01
+  },
+  {
+   "what": "forecast from 2019-12-23",
+   "why": "last good day, up to the day asked",
+   "numbers": {
+    "day_asked": "2019-12-23",
+    "problems": []
+   },
+   "time": "2026-12-30T00:14:02.404",
+   "seconds since the last decision": 0.004
+  },
+  {
+   "what": "horizon 1: 9 models ready",
+   "why": "simple models fitted on training only, networks loaded",
+   "numbers": {
+    "training_days": 2014,
+    "validation_days": 998,
+    "lowest_allowed": 0.273989,
+    "alert_limit": 10.7797
+   },
+   "time": "2026-12-30T00:14:12.538",
+   "seconds since the last decision": 10.135
+  },
+  {
+   "what": "horizon 1: keep GARCH",
+   "why": "LSTM has the lowest loss, but GARCH is simpler and not clearly worse: the 95 % interval of the gap contains 0",
+   "numbers": {
+    "days": 998,
+    "best": "LSTM",
+    "models": {
+     "Constant": {
+      "Mean loss": 2.49538,
+      "Gap": 0.116078,
+      "Low": 0.0457664,
+      "High": 0.20383,
+      "Contains 0": false
+     },
+     "5-day average": {
+      "Mean loss": 2.87624,
+      "Gap": 0.496935,
+      "Low": 0.325758,
+      "High": 0.684092,
+      "Contains 0": false
+     },
+     "22-day average": {
+      "Mean loss": 2.42515,
+      "Gap": 0.0458473,
+      "Low": 0.023466,
+      "High": 0.0676663,
+      "Contains 0": false
+     },
+     "HAR": {
+      "Mean loss": 2.40738,
+      "Gap": 0.0280762,
+      "Low": 0.00846644,
+      "High": 0.0474542,
+      "Contains 0": false
+     },
+     "GARCH": {
+      "Mean loss": 2.40104,
+      "Gap": 0.021739,
+      "Low": -0.00456535,
+      "High": 0.049219,
+      "Contains 0": true
+     },
+     "MLP": {
+      "Mean loss": 2.38246,
+      "Gap": 0.00315246,
+      "Low": -0.00904256,
+      "High": 0.015728,
+      "Contains 0": true
+     },
+     "RNN": {
+      "Mean loss": 2.39005,
+      "Gap": 0.0107486,
+      "Low": -0.0068842,
+      "High": 0.0291406,
+      "Contains 0": true
+     },
+     "GRU": {
+      "Mean loss": 2.38103,
+      "Gap": 0.00172536,
+      "Low": -0.00793044,
+      "High": 0.0108958,
+      "Contains 0": true
+     },
+     "LSTM": {
+      "Mean loss": 2.3793,
+      "Gap": 0.0,
+      "Low": 0.0,
+      "High": 0.0,
+      "Contains 0": true
+     }
+    }
+   },
+   "time": "2026-12-30T00:14:12.787",
+   "seconds since the last decision": 0.249
+  },
+  {
+   "what": "horizon 1: forecast 1.565 % per day",
+   "why": "answer of GARCH, the model kept",
+   "numbers": {
+    "before_the_lowest_allowed": 2.44915,
+    "lowest_allowed": 0.273989,
+    "unit": "%²",
+    "last_day_used": "2019-12-23"
+   },
+   "time": "2026-12-30T00:14:12.794",
+   "seconds since the last decision": 0.007
+  },
+  {
+   "what": "horizon 1: give a range",
+   "why": "where 8 results out of 10 fell, after the 100 past forecasts closest in size",
+   "numbers": {
+    "range": {
+     "low": 0.167633,
+     "high": 2.3051
+    },
+    "unit": "% per day"
+   },
+   "time": "2026-12-30T00:14:12.802",
+   "seconds since the last decision": 0.008
+  },
+  {
+   "what": "horizon 1: explain with 3 groups of inputs",
+   "why": "each group is replaced by neutral days, and the model forecasts again",
+   "numbers": {
+    "neutral forecast": 1.54831,
+    "effects": {
+     "today": 0.0116473,
+     "rest of the week": -0.0553037,
+     "older days": 0.0603217
+    },
+    "what_if": "the price had fallen 5 % today",
+    "what_if_forecast": 1.89965
+   },
+   "time": "2026-12-30T00:14:12.837",
+   "seconds since the last decision": 0.035
+  },
+  {
+   "what": "horizon 1: say how often GARCH was right",
+   "why": "a reader must know the past errors before using a forecast",
+   "numbers": {
+    "scores": {
+     "GARCH": {
+      "QLIKE": 2.40104,
+      "RMSE": 8.9948
+     },
+     "Constant": {
+      "QLIKE": 2.49538,
+      "RMSE": 9.21351
+     }
+    },
+    "ranges": {
+     "all days": {
+      "Days": 748,
+      "Inside %": 78.3422,
+      "Above %": 10.8289
+     },
+     "volatility at least 2 times that of the last 22 days": {
+      "Days": 44,
+      "Inside %": 0.0,
+      "Above %": 100.0
+     },
+     "the other days": {
+      "Days": 704,
+      "Inside %": 83.2386,
+      "Above %": 5.25568
+     }
+    }
+   },
+   "time": "2026-12-30T00:14:14.747",
+   "seconds since the last decision": 1.911
+  },
+  {
+   "what": "horizon 5: 9 models ready",
+   "why": "simple models fitted on training only, networks loaded",
+   "numbers": {
+    "training_days": 2014,
+    "validation_days": 994,
+    "lowest_allowed": 0.273989,
+    "alert_limit": 10.7797
+   },
+   "time": "2026-12-30T00:14:26.736",
+   "seconds since the last decision": 11.989
+  },
+  {
+   "what": "horizon 5: keep MLP",
+   "why": "it has the lowest loss, and every simpler model is clearly worse",
+   "numbers": {
+    "days": 994,
+    "best": "MLP",
+    "models": {
+     "Constant": {
+      "Mean loss": 2.49514,
+      "Gap": 0.113303,
+      "Low": 0.0495598,
+      "High": 0.196486,
+      "Contains 0": false
+     },
+     "5-day average": {
+      "Mean loss": 2.88084,
+      "Gap": 0.499009,
+      "Low": 0.341451,
+      "High": 0.689588,
+      "Contains 0": false
+     },
+     "22-day average": {
+      "Mean loss": 2.42586,
+      "Gap": 0.0440299,
+      "Low": 0.024411,
+      "High": 0.0661916,
+      "Contains 0": false
+     },
+     "HAR": {
+      "Mean loss": 2.40777,
+      "Gap": 0.0259361,
+      "Low": 0.0123095,
+      "High": 0.0404046,
+      "Contains 0": false
+     },
+     "GARCH": {
+      "Mean loss": 2.40736,
+      "Gap": 0.0255289,
+      "Low": 0.00349069,
+      "High": 0.0482134,
+      "Contains 0": false
+     },
+     "MLP": {
+      "Mean loss": 2.38183,
+      "Gap": 0.0,
+      "Low": 0.0,
+      "High": 0.0,
+      "Contains 0": true
+     },
+     "RNN": {
+      "Mean loss": 2.38801,
+      "Gap": 0.00617421,
+      "Low": -0.0039122,
+      "High": 0.0167929,
+      "Contains 0": true
+     },
+     "GRU": {
+      "Mean loss": 2.38877,
+      "Gap": 0.00693322,
+      "Low": -0.00113461,
+      "High": 0.0149241,
+      "Contains 0": true
+     },
+     "LSTM": {
+      "Mean loss": 2.38747,
+      "Gap": 0.00564041,
+      "Low": -0.00403469,
+      "High": 0.0151108,
+      "Contains 0": true
+     }
+    }
+   },
+   "time": "2026-12-30T00:14:26.876",
+   "seconds since the last decision": 0.14
+  },
+  {
+   "what": "horizon 5: forecast 1.537 % per day",
+   "why": "answer of MLP, the model kept",
+   "numbers": {
+    "before_the_lowest_allowed": 2.36181,
+    "lowest_allowed": 0.273989,
+    "unit": "%²",
+    "last_day_used": "2019-12-23"
+   },
+   "time": "2026-12-30T00:14:26.882",
+   "seconds since the last decision": 0.006
+  },
+  {
+   "what": "horizon 5: give a range",
+   "why": "where 8 results out of 10 fell, after the 100 past forecasts closest in size",
+   "numbers": {
+    "range": {
+     "low": 0.853923,
+     "high": 2.1641
+    },
+    "unit": "% per day"
+   },
+   "time": "2026-12-30T00:14:26.888",
+   "seconds since the last decision": 0.006
+  },
+  {
+   "what": "horizon 5: alert none",
+   "why": "high: the forecast reaches the limit. watch: only the top of the range does. Without a range, watch cannot be seen",
+   "numbers": {
+    "forecast": 1.53682,
+    "range": {
+     "low": 0.853923,
+     "high": 2.1641
+    },
+    "limit": 3.28324
+   },
+   "time": "2026-12-30T00:14:26.888",
+   "seconds since the last decision": 0.0
+  },
+  {
+   "what": "horizon 5: explain with 3 groups of inputs",
+   "why": "each group is replaced by neutral days, and the model forecasts again",
+   "numbers": {
+    "neutral forecast": 1.85773,
+    "effects": {
+     "today": 0.0790728,
+     "rest of the week": -0.0939793,
+     "older days": -0.306008
+    },
+    "what_if": "the price had fallen 5 % today",
+    "what_if_forecast": 1.78775
+   },
+   "time": "2026-12-30T00:14:26.939",
+   "seconds since the last decision": 0.051
+  },
+  {
+   "what": "horizon 5: say how often MLP was right",
+   "why": "a reader must know the past errors before using a forecast",
+   "numbers": {
+    "scores": {
+     "MLP": {
+      "QLIKE": 2.38183,
+      "RMSE": 4.2194
+     },
+     "Constant": {
+      "QLIKE": 2.49514,
+      "RMSE": 4.8657
+     }
+    },
+    "ranges": {
+     "all days": {
+      "Days": 740,
+      "Inside %": 77.973,
+      "Above %": 10.5405
+     },
+     "volatility at least 2 times that of the last 22 days": {
+      "Days": 13,
+      "Inside %": 0.0,
+      "Above %": 100.0
+     },
+     "the other days": {
+      "Days": 727,
+      "Inside %": 79.3673,
+      "Above %": 8.94085
+     }
+    },
+    "alerts": {
+     "0": {
+      "Period": "all days",
+      "Alert": "high",
+      "High days": 76,
+      "Caught": 15,
+      "First days": 23,
+      "First caught": 2,
+      "False alarms": 15
+     },
+     "1": {
+      "Period": "all days",
+      "Alert": "high or watch",
+      "High days": 76,
+      "Caught": 34,
+      "First days": 23,
+      "First caught": 7,
+      "False alarms": 126
+     },
+     "2": {
+      "Period": "days with a range",
+      "Alert": "high",
+      "High days": 31,
+      "Caught": 0,
+      "First days": 11,
+      "First caught": 0,
+      "False alarms": 0
+     },
+     "3": {
+      "Period": "days with a range",
+      "Alert": "high or watch",
+      "High days": 31,
+      "Caught": 19,
+      "First days": 11,
+      "First caught": 5,
+      "False alarms": 111
+     }
+    }
+   },
+   "time": "2026-12-30T00:14:29.488",
+   "seconds since the last decision": 2.55
+  },
+  {
+   "what": "write the report and the log",
+   "why": "end of the work",
+   "numbers": {
+    "folder": "oil"
+   },
+   "time": "2026-12-30T00:14:29.491",
+   "seconds since the last decision": 0.004
+  }
+ ]
+}
