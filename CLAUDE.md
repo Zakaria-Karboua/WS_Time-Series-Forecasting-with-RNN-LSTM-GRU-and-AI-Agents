@@ -46,7 +46,10 @@ Read `docs/work_plan.md`, `docs/week4_plan.md` and `docs/report_notes.md` at the
 - Data are cut at the end of validation when they are loaded.
 - River cards keep the Week 2 settings, never tuned again. DE214030 must match Week 2 on validation, before the floor: within 0.001 NSE for the baselines, 0.01 for the networks and the MLP.
 - Do not run DE215050 before the agent is committed. Then add its card only, and count the lines changed in the other `auto_` files (goal: 0).
-- Test period: once for oil and once for DE215050, each after its own explicit yes. Never again for DE214030.
+- **All the test periods are used: DE214030, oil and DE215050 (2026-12-30). Never run them again**, and never delete a `test_*` file to do it.
+- After the test, no model, setting, limit or rule changes. An idea that comes from the test results is future work.
+- Test results are read from saved files only, with `src/auto_test_report.py`. Scores without 2020 are only to understand, never the main result.
+- Never edit the section "What we expect on the test period" of `docs/report_notes.md`: it was written before the runs.
 
 ## Git
 - The dataset is in `CAMELS_DE/` at the root. Never commit it.
@@ -62,6 +65,7 @@ Read `docs/work_plan.md`, `docs/week4_plan.md` and `docs/report_notes.md` at the
 - Networks and MLP: 22-day window, QLIKE loss, at both horizons, 5 seeds. Do not change them after seeing a test score.
 
 ## Next steps
-Weeks 2 and 3 are done. The river test period has been scored once for the networks and once for the agent: do not run it again or tune on it.
-1. Week 4, 3 January step: `src/auto_tools.py` and `src/auto_agent.py` (choice rule, range, reasons, what if, alert, report and log). Done: data, scores, baselines, cards, simple models, networks (`python src/auto_train.py <series>`). Check them with `python src/auto_checks.py`.
-2. Live demo: `notebooks/03_agent_demo.ipynb`, 1990-1999 only. It needs `checkpoints/` (`python src/final_test.py val`).
+Weeks 2 and 3 are done. In Week 4, the agent, its three cards and the single test runs are done. No test period can be run or tuned on again. Check the agent with `python src/auto_checks.py` (validation only).
+1. Demo notebook of the general agent, `notebooks/04_auto_demo.ipynb`, on validation days only.
+2. Final report and slides, from `docs/final_report_points.md`. Every number comes from a saved file.
+3. Live demo of Week 3: `notebooks/03_agent_demo.ipynb`, 1990-1999 only. It needs `checkpoints/` (`python src/final_test.py val`).

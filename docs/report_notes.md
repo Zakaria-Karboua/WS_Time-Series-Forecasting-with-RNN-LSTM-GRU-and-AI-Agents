@@ -491,7 +491,7 @@ QLIKE and RMSE: lower is better. Gain: QLIKE of HAR minus QLIKE of the model, po
 | GRU | 2.381 | 8.91 | +0.026 (+0.007 to +0.045) | 2.389 | 4.29 | +0.019 (+0.001 to +0.036) |
 | LSTM | 2.379 | 8.86 | +0.028 (+0.008 to +0.047) | 2.387 | 4.23 | +0.020 (+0.003 to +0.039) |
 
-- On validation, the networks have a better QLIKE than HAR in all 8 cases, and the interval is above 0 in 7 of them (not the RNN at h = 1). The gain is small, about the size of the gain of HAR over the 22-day average. RMSE is about 2 % lower at h = 1 and 6 to 8 % lower at h = 5.
+- On validation, the networks have a better QLIKE than HAR in all 8 cases, and the interval is above 0 in 7 of them (not the RNN at h = 1). The gain is small, about the size of the gain of HAR over the 22-day average. RMSE is about 2 % lower at h = 1 and 6 to 8 % lower at h = 5. **The test period does not confirm this:** all the networks have a worse QLIKE than HAR there, never clearly.
 - **Against GARCH the gain is not clear:** 7 of 8 intervals contain 0. Only the MLP at h = 5 is above (+0.026, +0.003 to +0.048). [scratch run of `gain_interval` on the saved forecasts]
 - **These gains are optimistic.** Validation was used to stop training and to choose the window and the loss. Test: stop early on two of the four years, score the other two, then exchange. The mean gain over HAR stays positive in all 8 cases but is smaller, and 4 of 8 intervals contain 0. The window and the loss had still seen all four years. [scratch check, 80 trainings, not used for any choice]
 
@@ -502,7 +502,7 @@ QLIKE and RMSE: lower is better. Gain: QLIKE of HAR minus QLIKE of the model, po
 | GRU | +0.022 (+0.002 to +0.041) | +0.018 (+0.001 to +0.035) |
 | LSTM | +0.021 (+0.001 to +0.042) | +0.014 (-0.007 to +0.035) |
 
-- **Memory adds nothing visible:** the MLP is as good as the recurrent networks, as on the river.
+- **On validation, memory adds nothing visible:** the MLP is as good as the recurrent networks, as on DE214030. On the test period, the recurrent networks have a worse score than the MLP for oil, because of 2020 (clear in 1 case of 6), but the GRU is clearly better than the MLP for DE215050 at 1 day.
 - **A probable reason for the gain: the sign of the return.** HAR and GARCH(1,1) only see squares. When all signs are exchanged in the inputs, the gain over HAR disappears (between -0.044 and 0.000). After a fall of more than 3 %, the forecasts are 11 to 41 % higher than with the sign exchanged. So part of the gain may come from this extra information, not from the networks themselves. GJR-GARCH, below, tests this. [scratch check]
 - In 2018 the networks do not clearly beat HAR: QLIKE 2.202 to 2.231 against 2.203 at h = 1, 2.198 to 2.211 against 2.207 at h = 5.
 
@@ -544,7 +544,7 @@ Gain over GJR-GARCH in QLIKE, with its 95 % interval. Positive: better than GJR-
 | LSTM | +0.005 (-0.020 to +0.028) | +0.007 (-0.012 to +0.026) |
 
 - **No network clearly beats GJR-GARCH on validation:** all 8 intervals contain 0. At h = 1 the gains are almost 0. At h = 5 they are positive but not clear, and the network scores are optimistic (early stopping and settings used these years).
-- This agrees with the idea that a large part of the gain over HAR comes from the sign. It does not prove it: GJR-GARCH is not clearly better than GARCH or HAR either.
+- This agrees with the idea that a large part of the gain over HAR comes from the sign. It does not prove it: GJR-GARCH is not clearly better than GARCH or HAR either. **The test period goes against this idea as a general rule:** GJR-GARCH, which sees the sign, is clearly worse than HAR there.
 - **It will be scored in the single test run**, with the other models, as a reference.
 - Checks: changing all returns after day t changes 0 of 41,804 forecasts of the simple models, and all the targets. Changing all returns after 2015 does not change any fitted parameter. Our GJR-GARCH equals arch (largest relative difference 9e-16). All the other saved scores and forecasts are identical, digit for digit.
 
@@ -598,7 +598,7 @@ Gain over GJR-GARCH in QLIKE, with its 95 % interval. Positive: better than GJR-
 | DE214030 | all, 3,652 | high | 37 of 50 | 7 of 19 | 5 |
 | DE214030 | all, 3,652 | high or watch | 43 of 50 | 12 of 19 | 24 |
 
-- **The oil alert is weak.** All its "high" alerts are in the first 254 days, in a period that was already nervous. After that, no forecast reaches the limit. Watch finds more high days, but 111 of its 130 alerts are false.
+- **The oil alert is weak.** All its "high" alerts are in the first 254 days, in a period that was already nervous. After that, no forecast reaches the limit. Watch finds more high days, but 111 of its 130 alerts are false. [validation. On the test period, "high" catches 143 of 314 high days, but only 11 of 46 first days]
 - This is not special to the MLP: at the same limit, no model catches more than 17 of 76 high days, or more than 2 of 23 first days. [scratch check]
 - The river alert is close to Week 3 on the same 50 flood days (agent: 39 caught, 6 false alarms).
 
@@ -720,7 +720,7 @@ Gain over GJR-GARCH in QLIKE, with its 95 % interval. Positive: better than GJR-
 | "High" or "watch": high days, first days, false alarms | 43, 12, 24 | 29, 3, 4 |
 | Persistence as an alert: high days, first days, false alarms | 31 of 50, 0, 19 | 26 of 31, 0, 5 |
 
-- **The alert looks better, mainly because it is easier here.** The 31 high days are only 5 floods, so "already high today" catches 26 of them. The agent adds 2 high days net and removes the 5 false alarms. Only the 5 first days are a real warning test, and 5 is too few for a rate. [persistence: scratch check on the saved forecasts]
+- **The alert looks better, mainly because it is easier here.** The 31 high days are only 5 floods, so "already high today" catches 26 of them. The agent adds 2 high days net and removes the 5 false alarms. Only the 5 first days are a real warning test, and 5 is too few for a rate. [persistence: `auto_test_report.py`] On the test period, the agent does better than this simple alert: 55 of 58 high days against 48, and 7 of 10 first days against 0.
 - At h = 1 the range is narrower here: usually 0.91 to 1.10 times the forecast, against 0.76 to 1.24 for DE214030.
 - The range fails on sudden rises, as on DE214030. On most jump days the result is above the range. The jump limit (5 m³/s) is the one of DE214030, kept as it is. It is passed on 8 days only at h = 1.
 - At 7 days no model sees the largest flood. Flow of 49.8 m³/s on 1995-01-30: the MLP gives 12.7 (range 8.0 to 17.1), and the highest forecast of all the models is 17.5.
@@ -754,8 +754,8 @@ Gain over GJR-GARCH in QLIKE, with its 95 % interval. Positive: better than GJR-
 - It proves that the agent works on a second river with a card of a few lines and no change in its code: data check, training, choice, range, alert, report and log.
 - It shows that the settings of DE214030 also give good validation scores on this river, without tuning.
 - It does **not** prove that the agent is general. The file format, the inputs, the target and the region (Bavaria) are the same. This is the easy test. The harder one is oil and rivers with the same code.
-- It does **not** give a test score. The networks used 1990-1999 to stop their training, so their scores are a little optimistic.
-- It does **not** prove that the MLP is as good as the GRU or the RNN, only that it is not clearly worse.
+- This step does **not** give a test score (it came later, see the test results). The networks used 1990-1999 to stop their training, so their scores are a little optimistic.
+- It does **not** prove that the MLP is as good as the GRU or the RNN, only that it is not clearly worse. The test period then showed that the GRU is clearly better at 1 day.
 - The river is not a random choice: it was our backup station, picked in Week 1 with its benchmark score on the test period (NSE 0.949). So it is probably an easier river than average.
 
 ### What we expect on the test period
@@ -843,20 +843,171 @@ Gain over GJR-GARCH in QLIKE, with its 95 % interval. Positive: better than GJR-
 
 **To know before the run.** `auto_final.py` saves the gains over HAR, GARCH and GJR-GARCH for oil, and over linear regression for the river. It does not save the intervals over the constant, over persistence, or over the best model of validation. They will be computed from the saved test forecasts, with the same function (`mean_interval`) and the same blocks. No second run is needed.
 
+### Test results of oil and DE215050 (done once each)
+[ours, `python src/auto_final.py oil test` and `python src/auto_final.py DE215050 test`, one run each on 2026-12-30. Tables below: `python src/auto_test_report.py`, which only reads the saved files. Files: `test_*.csv` and `report_*.csv` in `results/auto/<series>/final/`. Every number of this section comes from this script or from the `test_*` files. The section above was not changed after the runs.]
+
+**Scores.** In bold: the model of the agent, fixed on validation.
+
+| Oil, 2020-01 to 2026-09 | QLIKE, h = 1 | RMSE, h = 1 | QLIKE, h = 5 | RMSE, h = 5 |
+|---|---|---|---|---|
+| Constant | 4.398 | 117.0 | 4.396 | 69.2 |
+| 5-day average | 3.249 | 123.0 | 3.300 | 84.2 |
+| 22-day average | 2.904 | 114.9 | 2.967 | 68.0 |
+| HAR | 2.880 | 114.8 | 2.936 | 67.6 |
+| GARCH | **2.917** | **113.7** | 2.976 | 66.0 |
+| MLP | 2.943 | 114.3 | **2.975** | **64.4** |
+| RNN | 3.224 | 116.4 | 3.281 | 68.2 |
+| GRU | 3.157 | 116.3 | 3.180 | 67.8 |
+| LSTM | 3.134 | 116.1 | 3.142 | 67.6 |
+| GJR-GARCH (reference) | 2.962 | 113.4 | 3.024 | 66.6 |
+
+| DE215050, 2000-2020 | NSE, h = 1 | KGE | RMSE, m³/s | NSE, h = 7 | KGE | RMSE, m³/s |
+|---|---|---|---|---|---|---|
+| Persistence | 0.944 | 0.972 | 0.733 | 0.407 | 0.704 | 2.378 |
+| Climatology | 0.271 | 0.320 | 2.637 | 0.271 | 0.320 | 2.637 |
+| Linear regression | 0.964 | 0.978 | 0.587 | 0.576 | 0.635 | 2.010 |
+| **MLP, the agent** | **0.977** | **0.984** | **0.463** | **0.601** | **0.677** | **1.952** |
+| RNN | 0.981 | 0.981 | 0.423 | 0.596 | 0.674 | 1.963 |
+| GRU | 0.983 | 0.986 | 0.405 | 0.605 | 0.693 | 1.941 |
+| LSTM | 0.980 | 0.979 | 0.434 | 0.599 | 0.680 | 1.955 |
+
+**The announced comparisons.** Gain of the agent's model, with its 95 % interval. Positive: the agent's model is better.
+
+| Series, h | Kept, against | Validation | Test | Word | Our expectation |
+|---|---|---|---|---|---|
+| Oil, 1 | GARCH, constant | +0.094 | +1.481 (+0.130 to +3.882) | confirmed | right |
+| Oil, 1 | GARCH, HAR | +0.006 | -0.037 (-0.099 to +0.010) | not decided | right |
+| Oil, 1 | GARCH, GJR-GARCH | -0.017 | +0.044 (-0.014 to +0.109) | not decided | **wrong sign** |
+| Oil, 5 | MLP, constant | +0.113 | +1.421 (+0.132 to +3.663) | confirmed | right |
+| Oil, 5 | MLP, HAR | +0.026 | -0.039 (-0.106 to +0.015) | not decided | **wrong sign** |
+| Oil, 5 | MLP, GARCH | +0.026 | +0.000 (-0.059 to +0.065) | not decided | right: the gain is gone |
+| Oil, 5 | MLP, GJR-GARCH | +0.013 | +0.048 (-0.040 to +0.130) | not decided | right |
+| DE215050, 1 | MLP, persistence | +0.349 | +0.323 (+0.148 to +0.552) | confirmed | right |
+| DE215050, 1 | MLP, linear regression | +0.191 | +0.130 (+0.044 to +0.253) | confirmed | right |
+| DE215050, 7 | MLP, persistence | +2.710 | +1.845 (+0.887 to +3.031) | confirmed | right |
+| DE215050, 7 | MLP, linear regression | +0.187 | +0.232 (+0.070 to +0.389) | confirmed | too careful |
+
+**Was the simple model a good choice?** Against the best model of validation:
+
+| Series, h | Kept, against | Validation | Test | Word | Our expectation |
+|---|---|---|---|---|---|
+| Oil, 1 | GARCH, LSTM | -0.022 | +0.217 (-0.039 to +0.655) | not decided | right |
+| Oil, 5 | the MLP was the best | - | - | - | - |
+| DE215050, 1 | MLP, GRU | -0.007 | -0.050 (-0.092 to -0.017) | **contradicted** | **wrong** |
+| DE215050, 7 | MLP, RNN | -0.165 | +0.044 (-0.059 to +0.161) | not decided | right |
+
+**What we got wrong**
+1. **DE215050 at 1 day: the GRU is clearly better than the MLP.** We expected "not decided". The squared error of the MLP is 31 % higher (0.215 against 0.164), and the GRU is better in 19 of 21 years [`auto_test_report.py`]. So choosing the simpler model had a real cost here. The rule was applied correctly: on validation the gap was tiny (0.007), and half of the error came from one year. "Not clearly worse" was not "equally good". The RNN is also clearly better than the MLP (0.036, 0.005 to 0.074), the LSTM is not (0.026, -0.004 to 0.065) [`auto_test_report.py`]. The MLP still clearly beats persistence and linear regression.
+2. **Oil: GJR-GARCH did not keep its validation advantage.** We expected it to be better than GARCH at 1 day, perhaps clearly. It is behind GARCH at both horizons (not decided), and clearly behind HAR: -0.081 (-0.172 to -0.003) at h = 1 and -0.087 (-0.177 to -0.010) at h = 5. So seeing the sign of the return did not help on the test period.
+3. **Oil: the MLP has no gain over HAR at 5 days.** We expected a small gain above 0. The sign is now below 0 (not decided). The four networks all had a better QLIKE than HAR on validation. All of them are behind HAR on the test period, never clearly.
+4. **Oil: the recurrent networks failed in the 2020 crash.** We expected all the models to be too low at the start of a crisis. This is right, but we did not expect the RNN, GRU and LSTM to stay too low.
+   - On 2020-04-20 the real move of the next day was 64 % (all our moves are log returns). HAR said 13 % per day, GARCH 11.5, the MLP 7.4, and the RNN, GRU and LSTM 3.9 to 4.6. In the whole test period, these three never go above 4.9. HAR and GARCH go up to 20, the MLP to 10. [`auto_test_report.py`]
+   - 2020 gives 87 to 96 % of their gap with HAR at h = 1, and 90 to 97 % at h = 5 [`auto_test_report.py`].
+   - Probable reason: inside, a recurrent network has functions that are limited (tanh), so its answer stops growing when the moves are far above those of training (largest move: 18 %, from the training data). HAR and GARCH are sums of squares, with no limit. We did not test this explanation.
+5. **DE215050 at 7 days: the gain over linear regression is clear.** We expected it to be smaller than on validation, perhaps not decided. It is slightly larger. It is still small: 6 % of the squared error.
+6. **Oil range: we expected lower values in crisis years at 1 day.** It held in 2020 (80 %). At 5 days we were right.
+7. **QLIKE is not protected against everything.** It is much less sensitive than RMSE for a model that follows the crisis (5 days give 4 % of the loss of GARCH, but 89 % of its squared error). But for a model that stays far too low, one day is enough: 2020-04-20 alone gives 0.145 of the 0.343 between the RNN and HAR. [`auto_test_report.py`]
+
+**Oil: highest forecasts and largest move**, in % per day.
+
+| Model | Highest forecast, h = 1 | Made on 2020-04-20, h = 1 (happened: 64.4) | Highest forecast, h = 5 | Made on 2020-04-20, h = 5 (happened: 34.6) |
+|---|---|---|---|---|
+| Constant | 2.2 | 2.2 | 2.2 | 2.2 |
+| 5-day average | 35.0 | 8.6 | 35.0 | 8.6 |
+| 22-day average | 20.7 | 13.3 | 20.7 | 13.3 |
+| HAR | 20.5 | 13.2 | 20.4 | 13.1 |
+| GARCH | 20.0 | 11.5 | 20.0 | 11.5 |
+| MLP | 9.9 | 7.4 | 10.1 | 8.0 |
+| RNN | 4.1 | 3.9 | 4.1 | 3.9 |
+| GRU | 4.3 | 4.2 | 4.4 | 4.4 |
+| LSTM | 4.9 | 4.6 | 4.8 | 4.7 |
+| GJR-GARCH | 20.9 | 12.0 | 20.8 | 11.9 |
+
+**How much a few days weigh**, for the model of the agent.
+
+| Series, h | Largest day, squared error | 5 largest days, squared error | 5 largest days, QLIKE |
+|---|---|---|---|
+| Oil, 1 (GARCH) | 74 % | 89 % | 4 % |
+| Oil, 5 (MLP) | 19 % | 86 % | 3 % |
+| DE215050, 1 (MLP) | 14 % | 29 % | - |
+| DE215050, 7 (MLP) | 6 % | 21 % | - |
+
+- So the RMSE of oil says almost nothing about ordinary days. For the river, a few floods count a lot, but do not decide everything.
+
+**Without 2020, only to understand.** This is not a result: the main scores are those above.
+
+| QLIKE | h = 1, all | h = 1, without 2020 | h = 5, all | h = 5, without 2020 |
+|---|---|---|---|---|
+| HAR | 2.880 | 2.699 | 2.936 | 2.724 |
+| GARCH | 2.917 | 2.694 | 2.976 | 2.718 |
+| MLP | 2.943 | 2.714 | 2.975 | 2.734 |
+| RNN | 3.224 | 2.715 | 3.281 | 2.737 |
+| GRU | 3.157 | 2.711 | 3.180 | 2.742 |
+| LSTM | 3.134 | 2.736 | 3.142 | 2.747 |
+| GJR-GARCH | 2.962 | 2.758 | 3.024 | 2.788 |
+
+- 2020 explains the failure of the recurrent networks: without it, they are close to the others.
+- 2020 does **not** explain the lost gain of the networks. Without it, they are still not better than HAR (MLP at h = 5: -0.011, -0.059 to +0.028).
+- It does not explain GJR-GARCH either: without 2020, it is even clearly behind the agent's model (0.064 at h = 1, 0.054 at h = 5).
+
+**Range** (goal 80 %, "holds" between 75 and 85 %)
+
+| | Validation | Test | Holds? | Days with a jump, test | Years below 75 % |
+|---|---|---|---|---|---|
+| Oil, 1 | 78 % | 79.8 % of 1,685 | yes | 10 of 110 | none of 7 |
+| Oil, 5 | 78 % | 76.1 % of 1,681 | yes | 0 of 78 | 2020 (70 %), 2021 (73 %), 2026 (55 %) |
+| DE215050, 1 | 76 % | 80.2 % of 7,671 | yes | 2 of 21 | 2004 (72 %) |
+| DE215050, 7 | 78 % | 77.9 % of 7,671 | yes | 10 of 153 | 7 of 21, the lowest is 2019 (67 %) |
+
+- The range holds on average in the four cases, as announced. Every test day has a range.
+- **The average hides bad years.** For oil at 5 days, 2026 holds only 55 % of the time, and 29 % of the results are above the range.
+- On days with a jump it fails almost always, as announced.
+
+**Alerts, test period**, with the same limit for the simple alert.
+
+| Series | Alert | High days caught | First days caught | False alarms |
+|---|---|---|---|---|
+| Oil | agent, "high" | 143 of 314 | 11 of 46 | 65 |
+| Oil | agent, "high" or "watch" | 258 of 314 | 35 of 46 | 591 |
+| Oil | simple: 5-day average | 166 of 314 | 14 of 46 | 149 |
+| DE215050 | agent, "high" | 55 of 58 | 7 of 10 | 6 |
+| DE215050 | agent, "high" or "watch" | 55 of 58 | 7 of 10 | 16 |
+| DE215050 | simple: already high today | 48 of 58 | 0 of 10 | 10 |
+
+- **River: the alert has real value here.** It catches more high days than "already high today", with fewer false alarms, and 7 first days instead of 0. This is better than we expected (about half, or fewer), but there are only 10 floods. "Watch" adds nothing but false alarms.
+- **Oil: more high days caught than on validation** (46 % against 20 %), because the crises lasted long, as expected. But only 11 of 46 first days. The simple 5-day average catches a few more, with more than twice the false alarms. So the oil alert follows the crisis, it does not announce it. "Watch" sees 35 first days, but 591 of its 849 alarms are false.
+
+**Does the test confirm the choices made on validation?**
+
+| Choice | Answer |
+|---|---|
+| Oil, 1 day: GARCH | Partly. It beats the constant, and the best network of validation is not better. But it does not beat HAR, which is simpler and has a slightly better score |
+| Oil, 5 days: MLP | No proof. It beats the constant, but not HAR nor GARCH, which are simpler. A network was not needed |
+| DE215050, 1 day: MLP | Better than the simple models, but contradicted against the GRU |
+| DE215050, 7 days: MLP | Yes. It beats persistence and linear regression, and no other network is clearly better [`auto_test_report.py`] |
+
+- For oil, HAR has the lowest QLIKE of all the models at both horizons. But it does not clearly beat the agent's models, so we do not call it the winner.
+- 14 comparisons were read, so one can look clear by chance.
+- **Nothing changes after this:** no model, setting, limit or rule. The two test periods are used.
+
+**Checks of the report:** the 7 gains that the test runs also saved are found again (difference 0). The validation gains are those of the section above. The ranges by year give the saved totals. The `test_*` files did not change after their commit (`38a2e95`).
+
 ## 11. Limitations
-- **Two easy rivers.** Both were chosen with a benchmark score from the test period, and both are in Bavaria. Weeks 2 and 3 use only the first one. DE215050 has validation scores only. The conclusions may not hold elsewhere.
+- **Two easy rivers.** Both were chosen with a benchmark score from the test period, and both are in Bavaria. Weeks 2 and 3 use only the first one. The conclusions may not hold elsewhere.
 - **No future weather.** The models do not know the rain after day t. With perfect weather, NSE at h = 7 goes from about 0.27 to 0.82 on validation, so this is the main limit at 7 days.
-- **Small value of memory.** A simple MLP is close to RNN, LSTM and GRU. The study does not show a clear benefit of recurrent networks on this river.
+- **Value of memory: it depends.** On DE214030 (validation), a simple MLP is close to RNN, LSTM and GRU. On DE215050 (test), the GRU is clearly better than the MLP at 1 day, but no recurrent network is clearly better at 7 days. For oil (test), the recurrent networks have a worse score than the MLP, because of 2020, but this is clear in 1 case of 6 only [`auto_test_report.py`].
 - **Likely range.** It holds about 80 % of the time on average, but only 49 % (h = 1) and 23 % (h = 7) of the time when the flow rises over 5 m³/s, always too low.
 - **Broken data.** The agent is much better than a GRU with no repair, but not better than a GRU with a one-line repair. The faults are artificial, one input at a time.
 - **Very heavy rain.** Training has only one day with 60 mm or more. Above that, more rain does not raise the forecast, so the largest floods are probably underestimated.
 - **Floods.** Few flood days (50 in 1990-1999, 72 in 2000-2020). The limit of 18.5 m³/s is ours, not official. Daily data miss flash floods.
 - **Reasons.** They describe what the networks use, not physical causes.
 - **Validation scores are optimistic** for the networks and the MLP: early stopping and settings used the same years.
-- **Oil: networks and simple models do not see the same thing.** The networks receive the sign of the return, HAR and GARCH(1,1) do not. GJR-GARCH also sees it, and no network clearly beats it on validation. So we have no proof that a network is needed.
-- **Oil alert.** On validation, "high" catches 15 of 76 high days and 2 of 23 first days, all in early data. It follows a crisis, it does not announce it.
-- **Range of the general agent.** It holds 76 to 78 % of the time instead of 80 %. When the target jumps: 39 % (h = 1) and 13 % (h = 7) for DE214030, 1 day of 8 and 5 of 86 for DE215050, 0 % for oil, where a jump is by definition close to the top of the range or above.
-- **The test period has been used once** for the models and once for the agent. The extra checks have no test score.
+- **Oil: networks and simple models do not see the same thing.** The networks receive the sign of the return, HAR and GARCH(1,1) do not. GJR-GARCH also sees it, and no network clearly beats it, on validation or on the test period. On the test period, no network beats HAR either. So we have no proof that a network is needed.
+- **Networks in an extreme crisis.** In the 2020 crash, the RNN, GRU and LSTM never forecast more than 5 % per day, for real moves up to 64 % (log return). They are not safe far outside their training values.
+- **Cost of the choice rule.** "Not clearly worse" on validation can hide a real difference: on DE215050 at 1 day, the GRU is clearly better on the test period than the MLP that was kept.
+- **Oil alert.** "High" catches 15 of 76 high days and 2 of 23 first days on validation, 143 of 314 and 11 of 46 on the test period. It follows a crisis, it does not announce it.
+- **Range of the general agent.** It holds 76 to 78 % of the time on validation and 76 to 80 % on the test periods, for a goal of 80 %. But some years are much worse: 55 % for oil at 5 days in 2026. When the target jumps, on the test period: 10 of 110 and 0 of 78 days for oil, 2 of 21 and 10 of 153 for DE215050. On validation: 39 % (h = 1) and 13 % (h = 7) for DE214030, 1 day of 8 and 5 of 86 for DE215050, 0 % for oil, where a jump is by definition close to the top of the range or above.
+- **All the test periods are used.** DE214030: once for the models and once for the agent of Week 3. Oil and DE215050: once each, on 2026-12-30. The extra checks have no test score.
 
 ## Log
 - 2026-12-24: Week 1 reviewed; work plan and notes created.
@@ -887,3 +1038,4 @@ Gain over GJR-GARCH in QLIKE, with its 95 % interval. Positive: better than GJR-
 - 2026-12-30: `src/auto_checks.py` works for any number of cards: older scores and pretend test period come from the card. Tried with a temporary third card, then removed. Week 4 commands added to `README.md`.
 - 2026-12-30: Week 4, 4 January step: card of DE215050 added, 0 lines changed in the other `auto_` files. Agent, rehearsal and all the checks run on validation only. MLP kept at both horizons. The test period of DE215050 was not used.
 - 2026-12-30: Expectations for the test periods of oil and DE215050 written before any test run, from validation results only. No test period was used.
+- 2026-12-30: Single test runs of oil and DE215050 done and committed as they were. `src/auto_test_report.py` written: it only reads saved files. Results compared one by one with the expectations, and the sentences that the test contradicts corrected. No model, setting, limit or rule changed.

@@ -1,0 +1,7 @@
+Period,Who,Alert,High days,Caught,First days,First caught,False alarms
+val,"Agent, MLP",high,31,28,5,3,0
+val,"Agent, MLP",high or watch,31,29,5,3,4
+val,"Simple, Persistence",high,31,26,5,0,5
+test,"Agent, MLP",high,58,55,10,7,6
+test,"Agent, MLP",high or watch,58,55,10,7,16
+test,"Simple, Persistence",high,58,48,10,0,10

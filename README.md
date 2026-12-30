@@ -52,7 +52,7 @@ python src/final_test.py val
 
 ### Week 4: one general agent for any daily series
 
-The agent reads a short card (`src/auto_cards.py`) for each series: `oil` (Brent volatility, 1 and 5 trading days ahead) and `DE214030` (the river). Everything here uses training and validation only.
+The agent reads a short card (`src/auto_cards.py`) for each series: `oil` (Brent volatility, 1 and 5 trading days ahead), `DE214030` (the river) and `DE215050` (a second river). Steps 14 to 23 use training and validation only. Steps 18 and 21 work in the same way for `DE215050`.
 
 | Step | Command | What it does |
 |---|---|---|
@@ -65,11 +65,12 @@ The agent reads a short card (`src/auto_cards.py`) for each series: `oil` (Brent
 | 20 | `python src/auto_final.py oil val` | Rehearsal of the final scores, in `results/auto/oil/final/` |
 | 21 | `python src/auto_final.py DE214030 val` | The same for the river |
 | 22 | `python src/auto_tools.py` | Checks the choice rule, the range, the reasons and the repairs |
-| 23 | `python src/auto_checks.py` | Checks models, leakage, networks, refusals and the rehearsal, for every card. Needs steps 14 to 21 |
+| 23 | `python src/auto_checks.py` | Checks models, leakage, networks, refusals and the rehearsal, for every card. Needs steps 14 to 21, also for `DE215050` |
+| 24 | `python src/auto_test_report.py` | Compares the saved test results with what we announced before the runs. It only reads saved files, so it is safe to run again |
 
 For another day of validation, give a date: `python src/auto_agent.py oil 2018-11-20`.
 
-`python src/auto_final.py oil test` is the single run on the oil test period. **It is not done yet: do not run it to try it.** It asks to type the name of the series, and refuses a second run.
+`python src/auto_final.py oil test` and `python src/auto_final.py DE215050 test` were each run once, on 2026-12-30. **These test periods are used: never run them again.** The script refuses while the results exist. Do not delete `results/auto/<series>/final/test_*` to run it again.
 
 ### Test period of the river: already used, do not run again
 
